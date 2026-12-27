@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Local offline Anti-Crash Shield for PRUDHVIFREEFIRE.
+ * Local offline Anti-Crash Shield for Dion Strike.
  *
  * - Installs a guarded global UncaughtExceptionHandler before any UI or audio thread starts.
  * - Isolates background worker thread exceptions so transient audio/LAN glitches cannot kill the game.

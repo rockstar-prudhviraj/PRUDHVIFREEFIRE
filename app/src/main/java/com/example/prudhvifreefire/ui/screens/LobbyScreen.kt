@@ -142,17 +142,17 @@ fun LobbyScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(
-                                        text = "PRUDHVIFREEFIRE",
+                                        text = "DION STRIKE",
                                         color = palette.primaryBright,
-                                        fontSize = 13.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Black,
-                                        letterSpacing = 0.5.sp,
+                                        letterSpacing = 0.8.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
                                 Text(
-                                    text = "v1.1 OFFLINE · ${profile.activeSeason.eventSubtitle}",
+                                    text = "v1.2 OFFLINE · ${profile.activeSeason.eventSubtitle}",
                                     color = palette.textSecondary,
                                     fontSize = 8.5.sp,
                                     maxLines = 1,
@@ -200,10 +200,13 @@ fun LobbyScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(if (selected) palette.primary else palette.bgCard)
+                                        .background(
+                                            if (selected) Brush.horizontalGradient(listOf(palette.primary, palette.primaryBright))
+                                            else Brush.horizontalGradient(listOf(palette.bgCard, palette.bgCard))
+                                        )
                                         .border(
-                                            1.dp,
-                                            if (selected) palette.primaryBright else palette.borderGlow.copy(alpha = 0.4f),
+                                            if (selected) 1.4.dp else 1.dp,
+                                            if (selected) Color.White.copy(alpha = 0.72f) else palette.borderGlow.copy(alpha = 0.42f),
                                             CircleShape
                                         )
                                         .clickable { onSeasonSelect(season) }
@@ -213,7 +216,7 @@ fun LobbyScreen(
                                         text = season.displayName.substringBefore(" "),
                                         color = if (selected) Color(0xFF0B0E14) else palette.textPrimary,
                                         fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = if (selected) FontWeight.Black else FontWeight.Bold
                                     )
                                 }
                             }
@@ -491,7 +494,7 @@ fun LobbyScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "PRUDHVIFREEFIRE",
+                                    text = "DION STRIKE",
                                     color = palette.primaryBright,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Black,

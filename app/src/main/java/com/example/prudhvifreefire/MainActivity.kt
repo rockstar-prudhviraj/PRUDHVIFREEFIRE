@@ -130,7 +130,7 @@ private fun SafeRecoveryScreen(onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "PRUDHVIFREEFIRE",
+            text = "DION STRIKE",
             color = Color(0xFFFF8F00),
             fontSize = 22.sp,
             fontWeight = FontWeight.Black

@@ -78,11 +78,15 @@ keyPassword=YOUR_KEY_PASSWORD
 
 ---
 
-## Daily Automated Health Check
-[`.github/workflows/daily-check.yml`](.github/workflows/daily-check.yml) runs automatically **every day at `03:00 UTC` (08:30 AM IST)** (and on manual trigger):
-- Runs `:app:testDebugUnitTest` and `:app:lintDebug`
-- Uploads HTML/XML report artifacts for 14 days
-- Automatically opens or updates a GitHub **`bug` Issue** if any check fails (which triggers GitHub email notifications based on your account settings)
+## Daily Automated Bug & Crash Check (`8:00 AM – 9:00 AM IST`)
+[`.github/workflows/daily-check.yml`](.github/workflows/daily-check.yml) runs automatically on **GitHub's cloud servers** every day at **`02:45 UTC` (`08:15 AM IST`)** (plus manual trigger from the **Actions** tab) — **even when your phone and PC are completely off**:
+- Runs **unit & anti-crash tests** (`:app:testDebugUnitTest`), **Android Lint bug/security scan** (`:app:lintDebug`), and **Debug APK compile check** (`:app:assembleDebug`).
+- Builds a clean daily PASS/FAIL summary (`daily_report.md`) and uploads HTML/XML report artifacts for 14 days.
+- **Automatic Daily Email (2 options):**
+  1. **Zero-secret GitHub Email (active automatically):** Every day (PASS or FAIL), the workflow posts a fresh report comment pinging `@rockstar-prudhviraj` on the **`Daily Bug & Crash Report — Dion Strike`** Issue (adding the `bug` label on failure). Enable email alerts in **GitHub → Settings → Notifications**.
+  2. **Optional Direct Gmail/SMTP Email:** Add repository secrets `SMTP_EMAIL`, `SMTP_APP_PASSWORD` (and optional `REPORT_TO_EMAIL`) in **Settings → Secrets and variables → Actions** to also receive a direct formatted email every morning.
+
+> **Note:** GitHub Actions cannot automatically push `.github/workflows/*.yml` with a token that lacks the `workflow` scope. Once pushed with `gh auth refresh -h github.com -s workflow && git push origin main`, it runs automatically every morning.
 
 ---
 

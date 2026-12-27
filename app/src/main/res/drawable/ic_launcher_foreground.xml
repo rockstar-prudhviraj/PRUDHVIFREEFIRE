@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer tactical shield silhouette (safe zone centered 54,54) -->
+    <path
+        android:fillColor="#FF5722"
+        android:pathData="M54,18L80,29L75,65L54,88L33,65L28,29Z" />
+    <!-- Inner dark armor plate -->
+    <path
+        android:fillColor="#141821"
+        android:pathData="M54,23L75,32L71,62L54,82L37,62L33,32Z" />
+    <!-- Flame crown at top of shield -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M54,15L60,28L54,24L48,28Z" />
+    <!-- Left stylized P flame blade -->
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M39,37L53,37L53,48L44,48L44,64L39,60Z" />
+    <path
+        android:fillColor="#141821"
+        android:pathData="M44,41L49,41L49,44L44,44Z" />
+    <!-- Right stylized F ember blade -->
+    <path
+        android:fillColor="#FF6D00"
+        android:pathData="M55,37L69,37L67,42L60,42L60,47L66,47L64,52L60,52L60,64L55,67Z" />
+    <!-- Crosshair diamond core spark -->
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M54,67L59,72L54,77L49,72Z" />
+    <!-- Wing embers -->
+    <path
+        android:fillColor="#FF3D00"
+        android:pathData="M24,42L30,38L32,52L27,54Z" />
+    <path
+        android:fillColor="#FF3D00"
+        android:pathData="M84,42L78,38L76,52L81,54Z" />
+</vector>

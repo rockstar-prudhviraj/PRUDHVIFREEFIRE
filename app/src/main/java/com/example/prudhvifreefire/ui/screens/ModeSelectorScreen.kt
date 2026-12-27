@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.prudhvifreefire.data.GameRulesEngine
@@ -51,153 +53,215 @@ fun ModeSelectorScreen(
     ) {
         SubScreenHeader(
             title = "Mode Selector",
-            subtitle = "Offline Solo · Bot Squads · Offline Multiplayer",
+            subtitle = "Offline Solo · Bot Squads · Local Multiplayer",
             profile = profile,
             onBack = onBack
         )
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = palette.festivalBadgeBg,
-                    border = BorderStroke(1.dp, palette.primary.copy(alpha = 0.7f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isLandscape = maxWidth >= 600.dp
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = palette.festivalBadgeBg,
+                        border = BorderStroke(1.dp, palette.primaryBright.copy(alpha = 0.72f)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        DionCrestIcon(palette.dion, 20.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Active Ruleset: +10 Dions Kill · +5 Dions Knock (Kept on Teammate Finish) · 0 Self/Hazard",
-                            color = palette.festivalBadgeText,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DionCrestIcon(palette.dion, 18.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Active Ruleset: +10 Dions Kill · +5 Dions Knock (Kept on Teammate Finish) · 0 Self/Hazard",
+                                color = palette.festivalBadgeText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                if (isLandscape) {
+                    val rows = GameMode.entries.chunked(2)
+                    items(rows) { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            pair.forEach { mode ->
+                                ModeCard(
+                                    mode = mode,
+                                    selected = profile.selectedMode == mode,
+                                    eligible = GameRulesEngine.isModeEligible(mode, profile.honorScore),
+                                    onSelect = { onSelectMode(mode) },
+                                    onStart = { onStartMode(mode) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (pair.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                } else {
+                    items(GameMode.entries) { mode ->
+                        ModeCard(
+                            mode = mode,
+                            selected = profile.selectedMode == mode,
+                            eligible = GameRulesEngine.isModeEligible(mode, profile.honorScore),
+                            onSelect = { onSelectMode(mode) },
+                            onStart = { onStartMode(mode) },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
+                item { Spacer(Modifier.height(10.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeCard(
+    mode: GameMode,
+    selected: Boolean,
+    eligible: Boolean,
+    onSelect: () -> Unit,
+    onStart: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalSeasonPalette.current
+    val accent = when {
+        mode.isLocalMultiplayer -> palette.secondary
+        mode.isTraining -> palette.synced
+        else -> palette.primaryBright
+    }
+    Surface(
+        onClick = onSelect,
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = when {
+                !eligible -> palette.kill.copy(alpha = 0.55f)
+                selected -> palette.primaryBright
+                mode.isLocalMultiplayer -> palette.secondary.copy(alpha = 0.72f)
+                else -> palette.borderGlow.copy(alpha = 0.45f)
+            }
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            if (selected) accent.copy(alpha = 0.20f) else accent.copy(alpha = 0.08f),
+                            palette.bgCard
+                        )
+                    )
+                )
+                .padding(11.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(accent.copy(alpha = 0.22f))
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = mode.category,
+                            color = accent,
+                            fontSize = 8.5.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    }
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = mode.title,
+                        color = palette.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = "10K / 5N",
+                    color = palette.dion,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Black
+                )
             }
 
-            items(GameMode.entries) { mode ->
-                val selected = profile.selectedMode == mode
-                val eligible = GameRulesEngine.isModeEligible(mode, profile.honorScore)
-                Surface(
-                    onClick = { onSelectMode(mode) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = palette.bgCard,
-                    border = BorderStroke(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = when {
-                            !eligible -> palette.kill.copy(alpha = 0.55f)
-                            selected -> palette.primaryBright
-                            mode.isLocalMultiplayer -> palette.secondary.copy(alpha = 0.75f)
-                            else -> palette.borderGlow.copy(alpha = 0.45f)
-                        }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "${mode.subtitle} · ${mode.eventModifier}",
+                color = palette.textSecondary,
+                fontSize = 10.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (!eligible) {
+                        "Locked: Honor ${GameRulesEngine.MIN_HONOR_FOR_RANKED_MODES}+"
+                    } else {
+                        "+${mode.baseGoldReward}G · +${mode.baseDiamondGrant}D · ${mode.matchDurationSec}s"
+                    },
+                    color = if (!eligible) palette.kill else palette.textSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = if (!eligible) FontWeight.Bold else FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = onStart,
+                    enabled = eligible,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.height(32.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (mode.isLocalMultiplayer) palette.secondary else palette.primary,
+                        contentColor = Color(0xFF0B0E14)
                     )
                 ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(
-                                            when {
-                                                mode.isLocalMultiplayer -> palette.secondary.copy(alpha = 0.22f)
-                                                mode.isTraining -> palette.synced.copy(alpha = 0.20f)
-                                                else -> palette.primary.copy(alpha = 0.22f)
-                                            }
-                                        )
-                                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                                ) {
-                                    Text(
-                                        text = mode.category,
-                                        color = when {
-                                            mode.isLocalMultiplayer -> palette.secondary
-                                            mode.isTraining -> palette.synced
-                                            else -> palette.primaryBright
-                                        },
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Black
-                                    )
-                                }
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    text = mode.title,
-                                    color = palette.textPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                            Text(
-                                text = "10 Kill / 5 Knock",
-                                color = palette.dion,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = "${mode.subtitle} · ${mode.eventModifier}",
-                            color = palette.textSecondary,
-                            fontSize = 11.sp
-                        )
-                        Spacer(Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (!eligible) {
-                                    "Locked: Requires Honor ${GameRulesEngine.MIN_HONOR_FOR_RANKED_MODES}+"
-                                } else {
-                                    "Base +${mode.baseGoldReward} Gold · +${mode.baseDiamondGrant} Prov. Diamonds · ${mode.matchDurationSec}s"
-                                },
-                                color = if (!eligible) palette.kill else palette.textSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = if (!eligible) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Button(
-                                onClick = { onStartMode(mode) },
-                                enabled = eligible,
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (mode.isLocalMultiplayer) palette.secondary else palette.primary,
-                                    contentColor = Color(0xFF0B0E14)
-                                )
-                            ) {
-                                Text(
-                                    text = when (mode) {
-                                        GameMode.LAN_HOTSPOT_VERSUS -> "OPEN ROOM"
-                                        GameMode.LOCAL_2P_DUEL -> "PLAY 2P"
-                                        else -> "PLAY"
-                                    },
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Black
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = when (mode) {
+                            GameMode.LAN_HOTSPOT_VERSUS -> "OPEN ROOM"
+                            GameMode.LOCAL_2P_DUEL -> "PLAY 2P"
+                            else -> "PLAY"
+                        },
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Black
+                    )
                 }
             }
-            item { Spacer(Modifier.height(12.dp)) }
         }
     }
 }

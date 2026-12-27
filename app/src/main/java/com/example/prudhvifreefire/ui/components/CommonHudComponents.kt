@@ -52,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
@@ -86,6 +87,16 @@ fun TopHudBar(
         SyncStatus.PENDING -> palette.gold
         SyncStatus.OFFLINE -> Color(0xFFB0BEC5)
     }
+    val hudPulseTransition = rememberInfiniteTransition(label = "hud_pulse")
+    val hudPulse by hudPulseTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hud_pulse_alpha"
+    )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -187,7 +198,7 @@ fun TopHudBar(
                                 modifier = Modifier
                                     .size(7.dp)
                                     .clip(CircleShape)
-                                    .background(syncColor)
+                                    .background(syncColor.copy(alpha = hudPulse))
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
@@ -557,7 +568,33 @@ fun AnimatedCharacterStage(
             val cx = w * 0.50f
             val baseY = h * 0.80f
 
-            // Ambient spotlight cone
+            // Perspective neon floor grid beneath pedestal
+            val horizonY = baseY - 22f
+            drawLine(
+                color = palette.primaryBright.copy(alpha = 0.16f),
+                start = Offset(0f, horizonY),
+                end = Offset(w, horizonY),
+                strokeWidth = 1.5f
+            )
+            for (g in 1..4) {
+                val gy = horizonY + (h - horizonY) * (g / 4.2f) * (g / 4.2f)
+                drawLine(
+                    color = palette.primary.copy(alpha = 0.12f + g * 0.02f),
+                    start = Offset(0f, gy),
+                    end = Offset(w, gy),
+                    strokeWidth = 1.2f
+                )
+            }
+            for (v in -4..4) {
+                drawLine(
+                    color = palette.primary.copy(alpha = 0.10f),
+                    start = Offset(cx + v * w * 0.07f, horizonY),
+                    end = Offset(cx + v * w * 0.22f, h),
+                    strokeWidth = 1.2f
+                )
+            }
+
+            // Ambient spotlight cone + animated sweeping light sheen
             drawPath(
                 path = Path().apply {
                     moveTo(cx - w * 0.14f, 0f)
@@ -567,42 +604,75 @@ fun AnimatedCharacterStage(
                     close()
                 },
                 brush = Brush.verticalGradient(
-                    listOf(palette.primary.copy(alpha = 0.22f), Color.Transparent)
+                    listOf(palette.primary.copy(alpha = 0.26f), Color.Transparent)
                 )
             )
+            val sweepX = w * (((phase / (Math.PI * 2f).toFloat()) * 1.4f) - 0.2f)
+            drawPath(
+                path = Path().apply {
+                    moveTo(sweepX - w * 0.06f, 0f)
+                    lineTo(sweepX + w * 0.04f, 0f)
+                    lineTo(sweepX - w * 0.14f, h)
+                    lineTo(sweepX - w * 0.24f, h)
+                    close()
+                },
+                color = Color.White.copy(alpha = 0.045f)
+            )
 
-            // Seasonal floating particles
-            for (i in 0 until 18) {
+            // Seasonal floating particles (24 lively glowing embers/sparks)
+            for (i in 0 until 24) {
                 val seed = i * 1.37f
-                val px = ((w * ((i * 73 % 100) / 100f)) + sin(phase + seed) * 14f).coerceIn(0f, w)
-                val py = (h - (((phase / (Math.PI * 2f).toFloat()) + i * 0.11f) % 1f) * h)
-                val pr = if (season == SeasonThemeId.WINTER_FROST) 3.5f else 2.8f
+                val px = ((w * ((i * 73 % 100) / 100f)) + sin(phase + seed) * 16f).coerceIn(0f, w)
+                val py = (h - (((phase / (Math.PI * 2f).toFloat()) + i * 0.085f) % 1f) * h)
+                val pr = if (season == SeasonThemeId.WINTER_FROST) 3.8f else 2.9f
+                val alpha = 0.42f + 0.45f * sin(phase * 2.2f + seed).coerceAtLeast(0f)
                 drawCircle(
-                    color = palette.particleColor.copy(alpha = 0.45f + 0.35f * sin(phase * 2f + seed).coerceAtLeast(0f)),
+                    color = palette.particleColor.copy(alpha = alpha * 0.28f),
+                    radius = pr * 2.4f,
+                    center = Offset(px, py)
+                )
+                drawCircle(
+                    color = palette.particleColor.copy(alpha = alpha),
                     radius = pr,
                     center = Offset(px, py)
                 )
             }
 
-            // Holographic stage pedestal
+            // Holographic stage pedestal + rotating energy dashed outer ring
+            val ringBreath = 0.5f + 0.5f * sin(phase * 2f)
             drawOval(
-                color = palette.primary.copy(alpha = 0.18f),
-                topLeft = Offset(cx - w * 0.28f, baseY - 12f),
-                size = Size(w * 0.56f, 40f)
+                color = palette.primary.copy(alpha = 0.22f + 0.08f * ringBreath),
+                topLeft = Offset(cx - w * 0.30f, baseY - 14f),
+                size = Size(w * 0.60f, 44f)
             )
             drawOval(
-                color = palette.primaryBright.copy(alpha = 0.72f),
+                color = palette.secondary.copy(alpha = 0.42f + 0.25f * ringBreath),
+                topLeft = Offset(cx - w * 0.33f, baseY - 17f),
+                size = Size(w * 0.66f, 50f),
+                style = Stroke(
+                    width = 2.5f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), phase * 24f)
+                )
+            )
+            drawOval(
+                color = palette.primaryBright.copy(alpha = 0.85f),
                 topLeft = Offset(cx - w * 0.26f, baseY - 8f),
                 size = Size(w * 0.52f, 30f),
-                style = Stroke(width = 3f)
+                style = Stroke(width = 3.2f)
+            )
+            // Character soft floor shadow
+            drawOval(
+                color = Color.Black.copy(alpha = 0.36f),
+                topLeft = Offset(cx - 46f, baseY - 6f),
+                size = Size(92f, 18f)
             )
             if (isEmoting) {
                 val pulse = (sin(phase * 5f) + 1f) * 0.5f
                 drawOval(
-                    color = palette.secondary.copy(alpha = 0.65f),
-                    topLeft = Offset(cx - w * (0.29f + 0.08f * pulse), baseY - 16f),
-                    size = Size(w * (0.58f + 0.16f * pulse), 48f),
-                    style = Stroke(width = 4f)
+                    color = palette.secondary.copy(alpha = 0.72f),
+                    topLeft = Offset(cx - w * (0.29f + 0.09f * pulse), baseY - 18f),
+                    size = Size(w * (0.58f + 0.18f * pulse), 52f),
+                    style = Stroke(width = 4.5f)
                 )
             }
 
@@ -692,16 +762,25 @@ fun AnimatedCharacterStage(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(palette.festivalBadgeBg.copy(alpha = 0.92f))
-                    .border(1.dp, palette.primary.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
+                    .background(palette.festivalBadgeBg.copy(alpha = 0.94f))
+                    .border(1.dp, palette.primaryBright.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
                     .padding(horizontal = 8.dp, vertical = 3.dp)
             ) {
-                Text(
-                    text = season.festivalBadge,
-                    color = palette.festivalBadgeText,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(palette.primaryBright.copy(alpha = (0.55f + 0.45f * sin(phase * 3f)).coerceIn(0f, 1f)))
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = season.festivalBadge,
+                        color = palette.festivalBadgeText,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
             }
             Spacer(Modifier.height(4.dp))
             Text(

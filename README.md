@@ -47,3 +47,7 @@ An offline-first Android action game built with **Kotlin**, **Jetpack Compose**,
   `1E49D52CA933818DF57098F71D86762E7AA6D7CCD396A4E18F0B22A351F1F72A`
 - **Signer Certificate SHA-256:**
   `61305411fcd2b009fd71d0c592e1afb53903ff0446e20e6e2b74ea8b78e4a847`
+
+## Roadmap (Next Update)
+- **`v1.0` Status:** Completely offline (solo vs AI bots, local 2P Offline Duel, and private-IP-only Local Hotspot / LAN Room).
+- **Planned:** Multiplayer with **bots and another player** together in the same match — tracked in [Issue #1](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/issues/1).

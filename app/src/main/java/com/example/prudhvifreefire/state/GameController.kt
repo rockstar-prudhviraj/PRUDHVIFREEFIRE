@@ -36,7 +36,12 @@ class GameController(
     private val initialProfile: PlayerProfile =
         persistenceStore?.loadProfile() ?: PlayerProfile()
 
-    private val _uiState = MutableStateFlow(GameUiState(profile = initialProfile))
+    private val _uiState = MutableStateFlow(
+        GameUiState(
+            profile = initialProfile,
+            showStartupTutorial = initialProfile.settings.showTutorialOnStartup
+        )
+    )
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
 
     private var bannerCounter = 1L
@@ -752,10 +757,31 @@ class GameController(
         showBanner("Custom HUD Reset", "Restored default tactical button positions.")
     }
 
+    fun openTutorial() {
+        val s = _uiState.value.profile.settings
+        audio.playUiClick(s.sfxEnabled, s.sfxVolume)
+        _uiState.update { it.copy(showStartupTutorial = true) }
+    }
+
+    fun dismissTutorial() {
+        val s = _uiState.value.profile.settings
+        audio.playUiClick(s.sfxEnabled, s.sfxVolume)
+        _uiState.update { it.copy(showStartupTutorial = false) }
+    }
+
+    fun setShowTutorialOnStartup(enabled: Boolean) {
+        updateSettings { it.copy(showTutorialOnStartup = enabled) }
+    }
+
+    fun setShowControlLabels(enabled: Boolean) {
+        updateSettings { it.copy(showControlLabels = enabled) }
+    }
+
     fun resetAllLocalData() {
         val fresh = persistenceStore?.resetProfile() ?: PlayerProfile()
         _uiState.value = GameUiState(
             profile = fresh,
+            showStartupTutorial = fresh.settings.showTutorialOnStartup,
             bannerMessage = UiBannerMessage(
                 id = bannerCounter++,
                 title = "Local Data Reset",

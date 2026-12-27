@@ -68,7 +68,8 @@ fun SettingsScreen(
     onRunSync: () -> Unit,
     onResetAllData: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenTutorial: () -> Unit = {}
 ) {
     val palette = LocalSeasonPalette.current
     val s = profile.settings
@@ -151,6 +152,32 @@ fun SettingsScreen(
         ) {
             when (section) {
                 0 -> {
+                    SettingsCard("Tutorial & Control Names") {
+                        ToggleRow(
+                            title = "Show Tutorial on Every Startup",
+                            subtitle = "Automatically display the labeled guide each time the game opens",
+                            checked = s.showTutorialOnStartup,
+                            onCheckedChange = { v -> onUpdateSettings { it.copy(showTutorialOnStartup = v) } }
+                        )
+                        ToggleRow(
+                            title = "Show All Control Names",
+                            subtitle = "Display readable names on MOVE, FIRE, MAP, MUSIC, SETUP & duel buttons",
+                            checked = s.showControlLabels,
+                            onCheckedChange = { v -> onUpdateSettings { it.copy(showControlLabels = v) } }
+                        )
+                        Button(
+                            onClick = onOpenTutorial,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = palette.primaryBright,
+                                contentColor = Color(0xFF0B0E14)
+                            ),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("OPEN TUTORIAL GUIDE NOW", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+
                     SettingsCard("Graphics Quality") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             GraphicsQuality.entries.forEach { q ->

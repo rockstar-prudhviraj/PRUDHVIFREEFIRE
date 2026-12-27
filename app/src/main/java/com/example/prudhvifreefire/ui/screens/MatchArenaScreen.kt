@@ -1125,34 +1125,49 @@ fun MatchArenaScreen(
             }
 
             // Right: Minimap
-            Box(
-                modifier = Modifier
-                    .size(86.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xBB0B1219))
-                    .border(1.5.dp, palette.borderGlow, CircleShape)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val mr = size.minDimension / 2f
-                    val scale = mr / arenaR
-                    val mc = Offset(mr, mr)
-                    drawCircle(
-                        color = palette.secondary.copy(alpha = 0.7f),
-                        radius = (safeZoneRadius * scale).coerceAtMost(mr),
-                        center = mc,
-                        style = Stroke(1.5f)
-                    )
-                    hazards.forEach { hz ->
-                        drawCircle(Color(0xFFFF6D00), radius = 3.5f, center = Offset(mc.x + hz.x * scale, mc.y + hz.y * scale))
-                    }
-                    bots.filter { it.alive }.forEach { bot ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xBB0B1219))
+                        .border(1.5.dp, palette.borderGlow, CircleShape)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val mr = size.minDimension / 2f
+                        val scale = mr / arenaR
+                        val mc = Offset(mr, mr)
                         drawCircle(
-                            color = if (bot.isAlly) Color(0xFF00E676) else Color(0xFFFF3D57),
-                            radius = 3f,
-                            center = Offset(mc.x + bot.x * scale, mc.y + bot.y * scale)
+                            color = palette.secondary.copy(alpha = 0.7f),
+                            radius = (safeZoneRadius * scale).coerceAtMost(mr),
+                            center = mc,
+                            style = Stroke(1.5f)
                         )
+                        hazards.forEach { hz ->
+                            drawCircle(Color(0xFFFF6D00), radius = 3.5f, center = Offset(mc.x + hz.x * scale, mc.y + hz.y * scale))
+                        }
+                        bots.filter { it.alive }.forEach { bot ->
+                            drawCircle(
+                                color = if (bot.isAlly) Color(0xFF00E676) else Color(0xFFFF3D57),
+                                radius = 3f,
+                                center = Offset(mc.x + bot.x * scale, mc.y + bot.y * scale)
+                            )
+                        }
+                        drawCircle(Color.White, radius = 4f, center = Offset(mc.x + playerX * scale, mc.y + playerY * scale))
                     }
-                    drawCircle(Color.White, radius = 4f, center = Offset(mc.x + playerX * scale, mc.y + playerY * scale))
+                }
+                if (s.showControlLabels) {
+                    Text(
+                        text = "SAFE MAP",
+                        color = palette.secondary,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xBB0B1219))
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    )
                 }
             }
         }
@@ -1225,44 +1240,62 @@ fun MatchArenaScreen(
         }
 
         // Bottom-left Virtual Joystick
-        Box(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(start = 18.dp, bottom = 26.dp)
-                .size(126.dp)
-                .clip(CircleShape)
-                .background(Color(0x33FFFFFF))
-                .border(1.5.dp, Color(0x66FFFFFF), CircleShape)
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = {
-                            joyX = 0f
-                            joyY = 0f
-                        },
-                        onDragCancel = {
-                            joyX = 0f
-                            joyY = 0f
-                        },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            val center = 63.dp.toPx()
-                            val dx = (change.position.x - center) / center
-                            val dy = (change.position.y - center) / center
-                            val d = hypot(dx, dy).coerceAtLeast(1f)
-                            joyX = (dx / d).coerceIn(-1f, 1f)
-                            joyY = (dy / d).coerceIn(-1f, 1f)
-                        }
-                    )
-                },
-            contentAlignment = Alignment.Center
+                .padding(start = 18.dp, bottom = if (s.showControlLabels) 12.dp else 26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(126.dp)
                     .clip(CircleShape)
-                    .background(palette.primary.copy(alpha = 0.78f))
-                    .border(2.dp, Color.White, CircleShape)
-            )
+                    .background(Color(0x33FFFFFF))
+                    .border(1.5.dp, Color(0x66FFFFFF), CircleShape)
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                joyX = 0f
+                                joyY = 0f
+                            },
+                            onDragCancel = {
+                                joyX = 0f
+                                joyY = 0f
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val center = 63.dp.toPx()
+                                val dx = (change.position.x - center) / center
+                                val dy = (change.position.y - center) / center
+                                val d = hypot(dx, dy).coerceAtLeast(1f)
+                                joyX = (dx / d).coerceIn(-1f, 1f)
+                                joyY = (dy / d).coerceIn(-1f, 1f)
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary.copy(alpha = 0.78f))
+                        .border(2.dp, Color.White, CircleShape)
+                )
+            }
+            if (s.showControlLabels) {
+                Text(
+                    text = "MOVE",
+                    color = Color.White,
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xBB141923))
+                        .padding(horizontal = 8.dp, vertical = 1.dp)
+                )
+            }
         }
 
         // Optional Left Fire Button
@@ -1277,8 +1310,14 @@ fun MatchArenaScreen(
                 color = palette.kill.copy(alpha = 0.85f),
                 border = BorderStroke(2.dp, Color.White)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    CrosshairIcon(Color.White, 24.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    CrosshairIcon(Color.White, if (s.showControlLabels) 18.dp else 24.dp)
+                    if (s.showControlLabels) {
+                        Text("L-FIRE", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
         }
@@ -1349,7 +1388,12 @@ fun MatchArenaScreen(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    CrosshairIcon(Color.White, 32.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CrosshairIcon(Color.White, if (s.showControlLabels) 26.dp else 32.dp)
+                        if (s.showControlLabels) {
+                            Text("FIRE", color = Color.White, fontSize = 8.5.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -432,6 +432,7 @@ fun LocalTwoPlayerDuelScreen(
                     color = Color(0xFFFF6D00),
                     glooCount = p1Gloo,
                     medCount = p1Med,
+                    showLabels = s.showControlLabels,
                     onJoyChange = { x, y -> p1JoyX = x; p1JoyY = y },
                     onFire = { fire(1) },
                     onGloo = { dropGloo(1) },
@@ -445,6 +446,7 @@ fun LocalTwoPlayerDuelScreen(
                     color = Color(0xFF00E5FF),
                     glooCount = p2Gloo,
                     medCount = p2Med,
+                    showLabels = s.showControlLabels,
                     onJoyChange = { x, y -> p2JoyX = -x; p2JoyY = -y },
                     onFire = { fire(2) },
                     onGloo = { dropGloo(2) },
@@ -460,6 +462,7 @@ fun LocalTwoPlayerDuelScreen(
                     color = Color(0xFF00E5FF),
                     glooCount = p2Gloo,
                     medCount = p2Med,
+                    showLabels = s.showControlLabels,
                     onJoyChange = { x, y -> p2JoyX = x; p2JoyY = y },
                     onFire = { fire(2) },
                     onGloo = { dropGloo(2) },
@@ -475,6 +478,7 @@ fun LocalTwoPlayerDuelScreen(
                     color = Color(0xFFFF6D00),
                     glooCount = p1Gloo,
                     medCount = p1Med,
+                    showLabels = s.showControlLabels,
                     onJoyChange = { x, y -> p1JoyX = x; p1JoyY = y },
                     onFire = { fire(1) },
                     onGloo = { dropGloo(1) },
@@ -491,6 +495,7 @@ private fun DuelSidePanel(
     color: Color,
     glooCount: Int,
     medCount: Int,
+    showLabels: Boolean,
     onJoyChange: (Float, Float) -> Unit,
     onFire: () -> Unit,
     onGloo: () -> Unit,
@@ -513,40 +518,68 @@ private fun DuelSidePanel(
                 .border(2.dp, Color.White, CircleShape)
                 .clickable { onFire() },
             contentAlignment = Alignment.Center
-        ) { CrosshairIcon(Color(0xFF0B0E14), 26.dp) }
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CrosshairIcon(Color(0xFF0B0E14), if (showLabels) 20.dp else 26.dp)
+                if (showLabels) {
+                    Text("FIRE", color = Color(0xFF0B0E14), fontSize = 7.5.sp, fontWeight = FontWeight.Black)
+                }
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF0A4A35)).border(1.dp, Color.White, CircleShape).clickable { onMed() },
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0A4A35)).border(1.dp, Color.White, CircleShape).clickable { onMed() },
                 contentAlignment = Alignment.Center
-            ) { Text("M:$medCount", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black) }
+            ) {
+                Text(
+                    if (showLabels) "MED\n$medCount" else "M:$medCount",
+                    color = Color.White,
+                    fontSize = 8.sp,
+                    lineHeight = 9.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
             Box(
-                modifier = Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF0D4759)).border(1.dp, Color.White, CircleShape).clickable { onGloo() },
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0D4759)).border(1.dp, Color.White, CircleShape).clickable { onGloo() },
                 contentAlignment = Alignment.Center
-            ) { Text("G:$glooCount", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black) }
+            ) {
+                Text(
+                    if (showLabels) "GLOO\n$glooCount" else "G:$glooCount",
+                    color = Color.White,
+                    fontSize = 8.sp,
+                    lineHeight = 9.sp,
+                    fontWeight = FontWeight.Black
+                )
+            }
         }
-        Box(
-            modifier = Modifier
-                .size(84.dp)
-                .clip(CircleShape)
-                .background(Color(0x28FFFFFF))
-                .border(1.5.dp, color.copy(alpha = 0.8f), CircleShape)
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragEnd = { onJoyChange(0f, 0f) },
-                        onDragCancel = { onJoyChange(0f, 0f) },
-                        onDrag = { change, _ ->
-                            change.consume()
-                            val c = 42.dp.toPx()
-                            val dx = (change.position.x - c) / c
-                            val dy = (change.position.y - c) / c
-                            val d = hypot(dx, dy).coerceAtLeast(1f)
-                            onJoyChange((dx / d).coerceIn(-1f, 1f), (dy / d).coerceIn(-1f, 1f))
-                        }
-                    )
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(color))
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x28FFFFFF))
+                    .border(1.5.dp, color.copy(alpha = 0.8f), CircleShape)
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragEnd = { onJoyChange(0f, 0f) },
+                            onDragCancel = { onJoyChange(0f, 0f) },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val c = 42.dp.toPx()
+                                val dx = (change.position.x - c) / c
+                                val dy = (change.position.y - c) / c
+                                val d = hypot(dx, dy).coerceAtLeast(1f)
+                                onJoyChange((dx / d).coerceIn(-1f, 1f), (dy / d).coerceIn(-1f, 1f))
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(color))
+            }
+            if (showLabels) {
+                Text("MOVE", color = color, fontSize = 8.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
@@ -557,6 +590,7 @@ private fun DuelControlStrip(
     color: Color,
     glooCount: Int,
     medCount: Int,
+    showLabels: Boolean,
     onJoyChange: (Float, Float) -> Unit,
     onFire: () -> Unit,
     onGloo: () -> Unit,
@@ -576,44 +610,72 @@ private fun DuelControlStrip(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(82.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x28FFFFFF))
-                    .border(1.5.dp, color.copy(alpha = 0.8f), CircleShape)
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragEnd = { onJoyChange(0f, 0f) },
-                            onDragCancel = { onJoyChange(0f, 0f) },
-                            onDrag = { change, _ ->
-                                change.consume()
-                                val c = 41.dp.toPx()
-                                val dx = (change.position.x - c) / c
-                                val dy = (change.position.y - c) / c
-                                val d = hypot(dx, dy).coerceAtLeast(1f)
-                                onJoyChange((dx / d).coerceIn(-1f, 1f), (dy / d).coerceIn(-1f, 1f))
-                            }
-                        )
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(color))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .size(82.dp)
+                        .clip(CircleShape)
+                        .background(Color(0x28FFFFFF))
+                        .border(1.5.dp, color.copy(alpha = 0.8f), CircleShape)
+                        .pointerInput(Unit) {
+                            detectDragGestures(
+                                onDragEnd = { onJoyChange(0f, 0f) },
+                                onDragCancel = { onJoyChange(0f, 0f) },
+                                onDrag = { change, _ ->
+                                    change.consume()
+                                    val c = 41.dp.toPx()
+                                    val dx = (change.position.x - c) / c
+                                    val dy = (change.position.y - c) / c
+                                    val d = hypot(dx, dy).coerceAtLeast(1f)
+                                    onJoyChange((dx / d).coerceIn(-1f, 1f), (dy / d).coerceIn(-1f, 1f))
+                                }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(color))
+                }
+                if (showLabels) {
+                    Text("MOVE", color = color, fontSize = 8.sp, fontWeight = FontWeight.Black)
+                }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0A4A35)).border(1.dp, Color.White, CircleShape).clickable { onMed() },
                     contentAlignment = Alignment.Center
-                ) { Text("M:$medCount", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black) }
+                ) {
+                    Text(
+                        if (showLabels) "MED\n$medCount" else "M:$medCount",
+                        color = Color.White,
+                        fontSize = 8.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
                 Box(
                     modifier = Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF0D4759)).border(1.dp, Color.White, CircleShape).clickable { onGloo() },
                     contentAlignment = Alignment.Center
-                ) { Text("G:$glooCount", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Black) }
+                ) {
+                    Text(
+                        if (showLabels) "GLOO\n$glooCount" else "G:$glooCount",
+                        color = Color.White,
+                        fontSize = 8.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
                 Box(
                     modifier = Modifier.size(58.dp).clip(CircleShape).background(color).border(2.dp, Color.White, CircleShape).clickable { onFire() },
                     contentAlignment = Alignment.Center
-                ) { CrosshairIcon(Color(0xFF0B0E14), 26.dp) }
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CrosshairIcon(Color(0xFF0B0E14), if (showLabels) 20.dp else 26.dp)
+                        if (showLabels) {
+                            Text("FIRE", color = Color(0xFF0B0E14), fontSize = 7.5.sp, fontWeight = FontWeight.Black)
+                        }
+                    }
+                }
             }
         }
     }

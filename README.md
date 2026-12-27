@@ -10,6 +10,10 @@
 ## Highlights (`v1.2`)
 - **Brand-New Identity & Custom Vector Logo:** Renamed to **Dion Strike** with a custom armored **Shield + Dion Diamond + Strike Bolt** adaptive launcher icon (`res/drawable/ic_launcher_*.xml`).
 - **Always Opens in Landscape (`sensorLandscape`):** Launches straight into full immersive landscape gaming mode and rotates cleanly between both landscape sides (`90°` / `270°`).
+- **Startup Tutorial Guide & Named Controls (Optional Toggle):**
+  - Displays a 4-tab landscape **Tutorial Guide** (`1. LOBBY`, `2. CONTROLS`, `3. SCORING`, `4. GEAR`) automatically on **every startup** by default, explaining every HUD element, icon, button, mode, and scoring rule.
+  - Clear readable text names on **all controls** (`GUIDE`, `MUSIC`, `SETUP`, `OUTFIT`, `GUN`, `PET`, `MOVE`, `FIRE`, `L-FIRE`, `SAFE MAP`, `MED`, `GLOO`, `SCOPE`, `GRN`, `STANCE`, `JUMP`, `RLD`).
+  - Toggle **Show on every startup** and **Show all control names** directly in the tutorial footer or inside **Settings → Basic**, and reopen anytime via the top **`GUIDE`** button.
 - **Active Animated Lobby UI:**
   - Diagonal shimmer sweep + pulsing border on the **START** button
   - Animated hero stage with perspective neon floor grid, rotating dashed energy ring, spotlight sheen, pulsing `FESTIVAL LIVE` dot, and 24 glowing seasonal particles
@@ -43,10 +47,10 @@
 ---
 
 ## Release `v1.2` Artifacts & Checksums
-- **Signed Release APK (`app-release.apk`, `1,483,678` bytes):**
-  `22EC5C746B063B9473B6090A747D4F6A6E90AE03631E3A8388279D8B8ECA58EE`
-- **Signed Release AAB (`app-release.aab`, `3,731,774` bytes):**
-  `85C6C25967FE7B1843A517F2B6D1E84A28E102C6970522CF31E90B78D5525B15`
+- **Signed Release APK (`app-release.apk`, `1,500,062` bytes):**
+  `C1BB8FE97614454C6F3F2D3F813452E50CB1F18A95514CF0A6AFF440605F9DA2`
+- **Signed Release AAB (`app-release.aab`, `3,806,475` bytes):**
+  `2D8ED85A30C3A144F3DA197326F2D83535822B69375E401F96A38DB1B60BD69C`
 - **Signer Certificate SHA-256:**
   `61305411fcd2b009fd71d0c592e1afb53903ff0446e20e6e2b74ea8b78e4a847`
 

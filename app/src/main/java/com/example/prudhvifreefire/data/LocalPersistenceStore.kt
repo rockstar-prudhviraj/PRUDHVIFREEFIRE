@@ -259,6 +259,8 @@ class LocalPersistenceStore(context: Context) {
         put("showDamageNumbers", s.showDamageNumbers)
         put("compactKillFeed", s.compactKillFeed)
         put("rotateMinimap", s.rotateMinimap)
+        put("showTutorialOnStartup", s.showTutorialOnStartup)
+        put("showControlLabels", s.showControlLabels)
         put("customHud", JSONArray().apply {
             s.customHud.forEach { pos ->
                 put(JSONObject().apply {
@@ -317,6 +319,8 @@ class LocalPersistenceStore(context: Context) {
             showDamageNumbers = j.optBoolean("showDamageNumbers", true),
             compactKillFeed = j.optBoolean("compactKillFeed", false),
             rotateMinimap = j.optBoolean("rotateMinimap", false),
+            showTutorialOnStartup = j.optBoolean("showTutorialOnStartup", true),
+            showControlLabels = j.optBoolean("showControlLabels", true),
             customHud = hud
         )
     }

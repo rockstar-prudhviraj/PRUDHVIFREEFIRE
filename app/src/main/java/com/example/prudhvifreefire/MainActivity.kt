@@ -48,6 +48,7 @@ import com.example.prudhvifreefire.model.SeasonThemeId
 import com.example.prudhvifreefire.model.SyncStatus
 import com.example.prudhvifreefire.state.GameController
 import com.example.prudhvifreefire.ui.components.BannerToastOverlay
+import com.example.prudhvifreefire.ui.components.TutorialOverlay
 import com.example.prudhvifreefire.ui.screens.LanLobbyScreen
 import com.example.prudhvifreefire.ui.screens.LoadoutArmoryScreen
 import com.example.prudhvifreefire.ui.screens.LobbyScreen
@@ -183,11 +184,17 @@ fun PrudhviFreeFireApp(controller: GameController) {
     }
 
     BackHandler(
-        enabled = state.destination != AppDestination.LOBBY &&
-            state.destination != AppDestination.IN_MATCH &&
-            state.destination != AppDestination.LOCAL_2P_MATCH
+        enabled = state.showStartupTutorial || (
+            state.destination != AppDestination.LOBBY &&
+                state.destination != AppDestination.IN_MATCH &&
+                state.destination != AppDestination.LOCAL_2P_MATCH
+            )
     ) {
-        controller.navigateBack()
+        if (state.showStartupTutorial) {
+            controller.dismissTutorial()
+        } else {
+            controller.navigateBack()
+        }
     }
 
     PRUDHVIFREEFIRETheme(season = profile.activeSeason) {
@@ -219,7 +226,8 @@ fun PrudhviFreeFireApp(controller: GameController) {
                     onRulesClick = { controller.navigate(AppDestination.RULES) },
                     onSeasonSelect = controller::selectSeason,
                     onClaimMission = controller::claimMission,
-                    onStartMatch = { controller.startMatch() }
+                    onStartMatch = { controller.startMatch() },
+                    onTutorialClick = controller::openTutorial
                 )
 
                 AppDestination.MODES -> ModeSelectorScreen(
@@ -268,6 +276,7 @@ fun PrudhviFreeFireApp(controller: GameController) {
                     onToggleOffline = controller::toggleOfflineSimulation,
                     onRunSync = controller::runManualSync,
                     onResetAllData = controller::resetAllLocalData,
+                    onOpenTutorial = controller::openTutorial,
                     onBack = { controller.navigate(AppDestination.LOBBY) }
                 )
 
@@ -347,10 +356,21 @@ fun PrudhviFreeFireApp(controller: GameController) {
                             onRulesClick = { controller.navigate(AppDestination.RULES) },
                             onSeasonSelect = controller::selectSeason,
                             onClaimMission = controller::claimMission,
-                            onStartMatch = { controller.startMatch() }
+                            onStartMatch = { controller.startMatch() },
+                            onTutorialClick = controller::openTutorial
                         )
                     }
                 }
+            }
+
+            if (state.showStartupTutorial) {
+                TutorialOverlay(
+                    showOnStartup = profile.settings.showTutorialOnStartup,
+                    showControlLabels = profile.settings.showControlLabels,
+                    onToggleShowOnStartup = controller::setShowTutorialOnStartup,
+                    onToggleControlLabels = controller::setShowControlLabels,
+                    onDismiss = controller::dismissTutorial
+                )
             }
 
             BannerToastOverlay(

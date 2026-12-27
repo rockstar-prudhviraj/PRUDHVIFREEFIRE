@@ -371,6 +371,8 @@ data class GameSettings(
     val showDamageNumbers: Boolean = true,
     val compactKillFeed: Boolean = false,
     val rotateMinimap: Boolean = false,
+    val showTutorialOnStartup: Boolean = true,
+    val showControlLabels: Boolean = true,
     val customHud: List<HudControlPosition> = defaultHudLayout()
 ) {
     companion object {
@@ -469,7 +471,24 @@ data class GameUiState(
     val lastRoyalePrize: LuckRoyalePrize? = null,
     val lastCrateRewardText: String? = null,
     val bannerMessage: UiBannerMessage? = null,
-    val emoteTriggerCount: Int = 0
+    val emoteTriggerCount: Int = 0,
+    val showStartupTutorial: Boolean = false
+)
+
+data class TutorialItem(
+    val badge: String,
+    val name: String,
+    val description: String,
+    val accentHex: Long
+)
+
+data class TutorialPage(
+    val id: String,
+    val tabLabel: String,
+    val title: String,
+    val subtitle: String,
+    val tip: String,
+    val items: List<TutorialItem>
 )
 
 object GameCatalog {
@@ -833,6 +852,77 @@ object GameCatalog {
             "Zero social hubs, zero friend lists, zero guilds, and zero chat/voice systems.",
             "Zero account linking or external sign-in binding.",
             "All match simulation and settings stay locally on your device."
+        )
+    )
+
+    val tutorialPages: List<TutorialPage> = listOf(
+        TutorialPage(
+            id = "lobby",
+            tabLabel = "LOBBY",
+            title = "Lobby & Navigation Names",
+            subtitle = "Every bar, tile, and button on your home screen explained",
+            tip = "Tap the Hero Stage to play a quick emote preview anytime. You can reopen this Guide from the top GUIDE button.",
+            items = listOf(
+                TutorialItem("TOP", "Level & Callsign", "Shows your rank level, callsign, and XP bar to the next level.", 0xFFFF8F00),
+                TutorialItem("TOP", "Dions / Gold / Diamonds", "Dions = match score (+10K/+5N). Gold = upgrades & crates. Diamonds = skins & Royale.", 0xFF00E5FF),
+                TutorialItem("TOP", "Sync Status Pill", "Shows Offline/Synced local integrity status. Tap to verify & save rewards.", 0xFF00E676),
+                TutorialItem("TOP", "Guide · Music · Settings", "Named top-right icon buttons: reopen Tutorial, mute synth music, or open Settings.", 0xFFFFD54F),
+                TutorialItem("LEFT", "Season Theme Chips", "Switch live themes: Ignite Core, Diwali Blaze, Winter Frost, or Cyber Neon.", 0xFFFF6D00),
+                TutorialItem("LEFT", "Loadout · Store · Royale · Rules", "Quick tiles for weapons/outfits, shop offers, Luck Royale spins, and Honor Rules.", 0xFF64FFDA),
+                TutorialItem("RIGHT", "Missions · Modes · START", "Claim daily rewards, tap Modes to switch arena, and tap START to drop in.", 0xFFFF5252),
+                TutorialItem("CENTER", "Hero Character Stage", "Displays your equipped Outfit, Weapon, and Pet. Tap it to trigger an Emote.", 0xFFEA80FC)
+            )
+        ),
+        TutorialPage(
+            id = "combat",
+            tabLabel = "CONTROLS",
+            title = "In-Match HUD & Control Names",
+            subtitle = "Know every button before you land in the arena",
+            tip = "Keep 'Control Names & Labels' ON in Settings (or below) to display text names directly on every icon and joystick.",
+            items = listOf(
+                TutorialItem("LEFT", "MOVE Joystick", "Drag with your left thumb to sprint, strafe, and dodge enemy shots.", 0xFFFF8F00),
+                TutorialItem("RIGHT", "FIRE Button", "Tap or hold to shoot your equipped weapon. Optional Left Fire available in Settings.", 0xFFFF3D57),
+                TutorialItem("RIGHT", "SCOPE Button", "Toggle zoom reticle for tighter mid-range and long-range shots.", 0xFF00E5FF),
+                TutorialItem("RIGHT", "GRN (Grenade Wheel)", "Tap to open Frag, Smoke, or Flashbang throwables and clear cover.", 0xFFFF7043),
+                TutorialItem("RIGHT", "GLOO (Gloo Wall)", "Drop instant tactical shield cover to block incoming bullets.", 0xFF26C6DA),
+                TutorialItem("RIGHT", "MED (Medkit)", "Heal yourself back up when behind a Gloo Wall or cover.", 0xFF00E676),
+                TutorialItem("LOWER", "STANCE · JUMP · RLD", "Cycle Stand / Crouch / Prone, leap hazards with JUMP, or refill ammo with RLD.", 0xFFFFD54F),
+                TutorialItem("TOP", "EXIT · DIONS · ALIVE · MAP", "Top bar tracks live Dions, Kills, Knocks, timer, survivors, and rotating Safe-Zone MAP.", 0xFFB388FF)
+            )
+        ),
+        TutorialPage(
+            id = "scoring",
+            tabLabel = "SCORING",
+            title = "Dion Rules & Game Modes",
+            subtitle = "How points, Honor Score, and offline modes work",
+            tip = "Your first few seconds after spawning include a cyan Spawn Shield—use it to spot hazards and enemies safely.",
+            items = listOf(
+                TutorialItem("+10", "Elimination (Kill)", "Finishing an opponent awards +10 Dions plus Gold and XP.", 0xFFFF3D57),
+                TutorialItem("+5", "Knockdown", "Knocking an opponent awards +5 Dions. You keep +5 even if a teammate finishes them.", 0xFFFFAB00),
+                TutorialItem("0", "Self-Knock & Hazards", "Self damage, lava/zone hazards, and friendly errors give exactly 0 Dions.", 0xFF90A4AE),
+                TutorialItem("100", "Honor Score", "Clean matches keep Honor at 100. Leaving non-training matches early costs 8 Honor.", 0xFF00E676),
+                TutorialItem("MODE", "BR Solo / Squad Bots", "Classic Battle Royale survival against AI bots with shrinking safe zones.", 0xFFFF8F00),
+                TutorialItem("MODE", "Training Ground", "Infinite ammo practice arena to test weapons, sensitivity, and Gloo Walls.", 0xFF00E5FF),
+                TutorialItem("MODE", "2P Offline Duel", "Two players on one device: Player 1 & Player 2 each get MOVE, FIRE, MED & GLOO.", 0xFFEA80FC),
+                TutorialItem("MODE", "Local Hotspot / LAN", "Private-IP Wi-Fi room play between nearby devices — completely offline from the web.", 0xFFFFD54F)
+            )
+        ),
+        TutorialPage(
+            id = "gear",
+            tabLabel = "GEAR",
+            title = "Loadout, Store & Settings Names",
+            subtitle = "Customize every weapon, preset, HUD button, and startup tip",
+            tip = "Toggle 'Show Tutorial on Startup' at the bottom of this guide or inside Settings → Basic anytime.",
+            items = listOf(
+                TutorialItem("ARMORY", "Presets (Rush / Mid / Fest)", "Save 3 quick combinations of Outfit, Weapon, Active Skill, and Pet.", 0xFF00E5FF),
+                TutorialItem("ARMORY", "Weapon Upgrades", "Spend Gold to level up your weapons for stronger damage and faster control.", 0xFFFF8F00),
+                TutorialItem("ARMORY", "Supply Crates", "Open earned crates inside Loadout for Gold, vouchers, and bonus gear.", 0xFFFFD54F),
+                TutorialItem("STORE", "Shop & Luck Royale", "Buy outfits/skins with Gold or Diamonds; hard-pity guarantees a top prize!", 0xFFEA80FC),
+                TutorialItem("STORE", "Season Pass Tiers", "Earn Dions in matches to unlock Free and Premium Season Pass rewards.", 0xFF00E676),
+                TutorialItem("SETUP", "Custom HUD Drag Pad", "Settings → Custom HUD lets you drag and reposition every combat button.", 0xFF26C6DA),
+                TutorialItem("SETUP", "Sensitivity & Audio", "Tune General/Red-Dot/2x/4x aim, Music, SFX, Haptics, and FPS (30–120).", 0xFFFF7043),
+                TutorialItem("SETUP", "Anti-Crash Shield", "View Rules & Fair-Play for local crash-guard health (zero data uploaded).", 0xFFB388FF)
+            )
         )
     )
 

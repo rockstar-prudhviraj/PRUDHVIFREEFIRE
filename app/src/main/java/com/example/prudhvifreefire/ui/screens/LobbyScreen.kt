@@ -76,7 +76,8 @@ fun LobbyScreen(
     onSeasonSelect: (SeasonThemeId) -> Unit,
     onClaimMission: (String) -> Unit,
     onStartMatch: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTutorialClick: () -> Unit = {}
 ) {
     val palette = LocalSeasonPalette.current
     val outfit = GameCatalog.outfitById(profile.equippedOutfitId)
@@ -113,7 +114,8 @@ fun LobbyScreen(
             profile = profile,
             onSyncClick = onSyncClick,
             onMusicToggle = onMusicToggle,
-            onSettingsClick = onSettingsClick
+            onSettingsClick = onSettingsClick,
+            onTutorialClick = onTutorialClick
         )
 
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {

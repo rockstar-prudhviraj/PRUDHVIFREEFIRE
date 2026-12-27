@@ -79,9 +79,11 @@ fun TopHudBar(
     onSyncClick: () -> Unit,
     onMusicToggle: () -> Unit,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onTutorialClick: (() -> Unit)? = null
 ) {
     val palette = LocalSeasonPalette.current
+    val showLabels = profile.settings.showControlLabels
     val syncColor = when (profile.syncStatus) {
         SyncStatus.SYNCED -> palette.synced
         SyncStatus.PENDING -> palette.gold
@@ -210,51 +212,124 @@ fun TopHudBar(
                         }
                     }
 
-                    // Quick music toggle
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable { onMusicToggle() }
-                            .semantics {
-                                contentDescription = if (profile.settings.musicEnabled) "Mute background music" else "Unmute background music"
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(palette.bgCard)
-                                .border(1.dp, palette.borderGlow, CircleShape),
-                            contentAlignment = Alignment.Center
+                    // Tutorial / Guide button (reopen startup guide anytime)
+                    if (onTutorialClick != null) {
+                        Surface(
+                            onClick = onTutorialClick,
+                            shape = CircleShape,
+                            color = palette.primary.copy(alpha = 0.2f),
+                            border = BorderStroke(1.dp, palette.primaryBright.copy(alpha = 0.85f)),
+                            modifier = Modifier.semantics { contentDescription = "Open tutorial guide" }
                         ) {
-                            MusicNoteIcon(
-                                color = if (profile.settings.musicEnabled) palette.primaryBright else palette.textSecondary,
-                                muted = !profile.settings.musicEnabled,
-                                size = 15.dp
+                            Text(
+                                text = "GUIDE",
+                                color = palette.primaryBright,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.Black,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
                             )
                         }
                     }
 
-                    // Settings gear
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable { onSettingsClick() }
-                            .semantics { contentDescription = "Open settings" },
-                        contentAlignment = Alignment.Center
-                    ) {
+                    // Quick music toggle
+                    if (showLabels) {
+                        Surface(
+                            onClick = onMusicToggle,
+                            shape = CircleShape,
+                            color = palette.bgCard,
+                            border = BorderStroke(1.dp, palette.borderGlow),
+                            modifier = Modifier.semantics {
+                                contentDescription = if (profile.settings.musicEnabled) "Mute background music" else "Unmute background music"
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                MusicNoteIcon(
+                                    color = if (profile.settings.musicEnabled) palette.primaryBright else palette.textSecondary,
+                                    muted = !profile.settings.musicEnabled,
+                                    size = 13.dp
+                                )
+                                Text(
+                                    text = if (profile.settings.musicEnabled) "MUSIC" else "MUTED",
+                                    color = if (profile.settings.musicEnabled) palette.textPrimary else palette.textSecondary,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                        }
+                    } else {
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(40.dp)
                                 .clip(CircleShape)
-                                .background(palette.bgCard)
-                                .border(1.dp, palette.borderGlow, CircleShape),
+                                .clickable { onMusicToggle() }
+                                .semantics {
+                                    contentDescription = if (profile.settings.musicEnabled) "Mute background music" else "Unmute background music"
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            SettingsGearIcon(color = palette.textPrimary, size = 15.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.bgCard)
+                                    .border(1.dp, palette.borderGlow, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                MusicNoteIcon(
+                                    color = if (profile.settings.musicEnabled) palette.primaryBright else palette.textSecondary,
+                                    muted = !profile.settings.musicEnabled,
+                                    size = 15.dp
+                                )
+                            }
+                        }
+                    }
+
+                    // Settings gear
+                    if (showLabels) {
+                        Surface(
+                            onClick = onSettingsClick,
+                            shape = CircleShape,
+                            color = palette.bgCard,
+                            border = BorderStroke(1.dp, palette.borderGlow),
+                            modifier = Modifier.semantics { contentDescription = "Open settings" }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                SettingsGearIcon(color = palette.textPrimary, size = 13.dp)
+                                Text(
+                                    text = "SETUP",
+                                    color = palette.textPrimary,
+                                    fontSize = 8.5.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .clickable { onSettingsClick() }
+                                .semantics { contentDescription = "Open settings" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.bgCard)
+                                    .border(1.dp, palette.borderGlow, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                SettingsGearIcon(color = palette.textPrimary, size = 15.dp)
+                            }
                         }
                     }
                 }
@@ -339,6 +414,26 @@ fun TopHudBar(
                         }
 
                         Spacer(Modifier.width(6.dp))
+
+                        // Portrait Guide pill
+                        if (onTutorialClick != null) {
+                            Surface(
+                                onClick = onTutorialClick,
+                                shape = CircleShape,
+                                color = palette.primary.copy(alpha = 0.2f),
+                                border = BorderStroke(1.dp, palette.primaryBright.copy(alpha = 0.8f)),
+                                modifier = Modifier.semantics { contentDescription = "Open tutorial guide" }
+                            ) {
+                                Text(
+                                    text = "GUIDE",
+                                    color = palette.primaryBright,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Black,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(4.dp))
+                        }
 
                         // Quick music toggle
                         Box(
@@ -784,16 +879,18 @@ fun AnimatedCharacterStage(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = outfit.name,
+                text = "OUTFIT · ${outfit.name}",
                 color = palette.textPrimary,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "${weapon.name} · ${pet.name}",
+                text = "GUN · ${weapon.name}  |  PET · ${pet.name}",
                 color = palette.primaryBright,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
 

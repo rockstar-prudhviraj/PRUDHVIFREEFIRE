@@ -579,6 +579,7 @@ fun SubScreenHeader(
                     .clip(RoundedCornerShape(10.dp))
                     .background(palette.bgCard)
                     .border(1.dp, palette.borderGlow, RoundedCornerShape(10.dp))
+                    .semantics { contentDescription = "Back" }
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {

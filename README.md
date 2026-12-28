@@ -7,28 +7,26 @@
 
 ---
 
-## Highlights (`v1.3` — Zero-Crash Hardening & Lint Cleanup)
-- **LAN Off-Main-Thread Transport & Race Elimination (`LocalLanMultiplayerEngine`):**
-  - Dispatches all `sendState()` socket writes onto a bounded daemon executor (`ArrayBlockingQueue(8)`, `DiscardOldestPolicy`) to eliminate `NetworkOnMainThreadException` / UI stall risks during 60 FPS matches.
-  - Added generation tokens (`sessionGen`) and off-main-thread previous-worker cleanup to eliminate rapid host/join restart races (verified by `StabilityAndHardeningTest`).
-  - Rejects non-finite (`NaN` / `Infinity`) packet values, clamps ranges safely, and guarantees socket cleanup on disconnect/error.
-- **Audio & Anti-Crash Shield Hardening (`SafeAudioFeedback`, `AntiCrashGuard`):**
-  - Replaced unbounded SFX queue with bounded `ThreadPoolExecutor` (`DiscardOldestPolicy`) and added `musicGeneration` guards to prevent rapid start/stop race conditions.
-  - Synchronized `AntiCrashGuard.getHealthSummary()` reads under `fileLock` to prevent races with rotating log writes.
-- **Combat & Arena Bug Fixes (`LocalTwoPlayerDuelScreen`, `MatchArenaScreen`):**
-  - Fixed center hazard negative-HP soft-lock in 2P Offline Duel (now knocks/finishes properly at `<= 0` HP with accurate winner and `0 Dions` self-hazard).
-  - Added paused/ended guards across combat actions (`fire`, `gloo`, `grenade`, `heal`, `jump`), clamped ally bot & Gloo Wall positions inside arena bounds, and capped active bullets/walls/effects to prevent memory spikes.
-- **Lint Warnings Reduced `13 → 3` (`0` Errors):**
-  - Fixed all 10 `ModifierParameter` lint warnings across `GameIcons.kt` and `StoreLuckRoyaleScreen.kt` (remaining 3 warnings are 2 upstream dependency update notices + intentional `sensorLandscape`).
-- **Expanded Verification Suite:**
-  - `24 / 24` JVM unit tests passing (including new `StabilityAndHardeningTest.kt`).
-  - `3 / 3` Android instrumented tests passing on API 37 emulator.
-  - Live signed release APK QA passed with `0` crashes (`rotation="1"` landscape, `DION STRIKE · TUTORIAL GUIDE` confirmed on both 1st and 2nd cold launches).
+## Highlights (`v1.4` — Full Live Walkthrough & UI/Accessibility Polish)
+- **Luck Royale Landscape Redesign & Final Rebrand (`StoreLuckRoyaleScreen`):**
+  - Replaced the last leftover `"PFF"` text in the Luck Royale spin wheel center with **`"DS"`** (**Dion Strike**).
+  - Converted Luck Royale to a single-screen side-by-side landscape layout (`wheel` left, title + pity counter + `VOUCHER` & `DIAMOND` spin buttons right) so every control fits immediately with zero scrolling.
+- **Accessibility & Touch-Target Fixes (`CommonHudComponents`, `TutorialOverlay`, `SettingsScreen`):**
+  - Added `contentDescription = "Back"` to the shared `SubScreenHeader` back button (clearing `NAF` flags across Loadout, Store, Royale, Rules, Settings, Modes, and LAN Lobby).
+  - Upgraded Tutorial Guide footer checkboxes and Settings toggle switches to proper merged `Modifier.toggleable` controls with accessible labels (`Show on every startup`, `Show all control names`, `Show Tutorial on Every Startup`, `Show All Control Names`).
+  - Improved Tutorial Guide item card vertical breathing room.
+- **Duplicate Text Fix (`GameModels`):**
+  - Removed the repeated `"10 Kill / 5 Knock"` text in the `Local Hotspot / LAN` mode banner.
+
+### Included from `v1.3` (Zero-Crash Hardening & Lint Cleanup)
+- **Off-Main-Thread LAN Transport (`LocalLanMultiplayerEngine`):** Bounded daemon executor (`ArrayBlockingQueue(8)`, `DiscardOldestPolicy`), `sessionGen` rapid-restart race fix, `NaN`/`Infinity` packet rejection, range clamping, and guaranteed socket cleanup.
+- **Audio & Anti-Crash Shield Hardening (`SafeAudioFeedback`, `AntiCrashGuard`):** Bounded SFX executor, `musicGeneration` lifecycle guards, and `synchronized(fileLock)` health summary reads.
+- **Combat & Arena Guards (`LocalTwoPlayerDuelScreen`, `MatchArenaScreen`):** Fixed 2P Duel center hazard negative-HP soft-lock (`0 Dions` self-hazard), added paused/ended guards, clamped ally bots & Gloo Walls inside arena bounds, and capped active entities.
+- **Lint Warnings Reduced `13 → 3` (`0` Errors):** Cleared all 10 `ModifierParameter` warnings.
 
 ### Included from `v1.2`
 - **Brand-New Identity & Custom Vector Logo:** Custom armored **Shield + Dion Diamond + Strike Bolt** adaptive launcher icon (`res/drawable/ic_launcher_*.xml`).
-- **Always Opens in Landscape (`sensorLandscape`):** Rotates cleanly between both landscape orientations (`90°` / `270°`).
-- **Startup Tutorial Guide & Named Controls (Optional Toggle):** 4-tab **Tutorial Guide** (`1. LOBBY`, `2. CONTROLS`, `3. SCORING`, `4. GEAR`) shown on every startup by default with visible control names (`GUIDE`, `MUSIC`, `SETUP`, `OUTFIT`, `GUN`, `PET`, `MOVE`, `FIRE`, `L-FIRE`, `SAFE MAP`, `MED`, `GLOO`, `SCOPE`, `GRN`, `STAND`, `JUMP`, `RLD`).
+- **Always Opens in Landscape (`sensorLandscape`)** with 4-tab **Startup Tutorial Guide** (`1. LOBBY`, `2. CONTROLS`, `3. SCORING`, `4. GEAR`) and visible control names (`GUIDE`, `MUSIC`, `SETUP`, `MOVE`, `FIRE`, `SAFE MAP`, `MED`, `GLOO`, `SCOPE`, `GRN`, `STAND`, `JUMP`, `RLD`).
 - **Core Dion Scoring Rules:** `+10 Dions` per elimination · `+5 Dions` per knock · `0 Dions` self-knock/hazards.
 - **4 Seasonal Themes:** Ignite Core · Diwali Blaze · Winter Frost · Cyber Neon.
 
@@ -47,17 +45,17 @@
 | --- | --- |
 | App Name | **Dion Strike** |
 | Application ID | `com.prudhviraj.prudhvifreefire` |
-| Version | `1.3` (`versionCode = 4`) |
+| Version | `1.4` (`versionCode = 5`) |
 | Min / Target / Compile SDK | `24` / `37` / `37` |
 | Orientation | `sensorLandscape` |
 
 ---
 
-## Release `v1.3` Artifacts & Checksums
-- **Signed Release APK (`app-release.apk`, `1,516,451` bytes):**
-  `F250D83F0561B84DC304339264495B2337FB25A3E6B3DA52530D7CEBE6905480`
-- **Signed Release AAB (`app-release.aab`, `3,813,990` bytes):**
-  `8888FA13E475BE7E30AEBA55D41C095BFFE04CF30D60A39EF9C0AB08DCD42D8A`
+## Release `v1.4` Artifacts & Checksums
+- **Signed Release APK (`app-release.apk`, `1,500,058` bytes):**
+  `7C9EF74D75AC10A32BC821BB4C465F2577D25157613B60D8BDB19D993387A543`
+- **Signed Release AAB (`app-release.aab`, `3,814,271` bytes):**
+  `778A79F8D7279A26005C2FE21CCF5E571E1AD091F0D610FA68F36A2A212C3340`
 - **Signer Certificate SHA-256:**
   `61305411fcd2b009fd71d0c592e1afb53903ff0446e20e6e2b74ea8b78e4a847`
 
@@ -98,5 +96,5 @@ keyPassword=YOUR_KEY_PASSWORD
 ---
 
 ## Roadmap
-- **`v1.3` Status:** Hardened offline release (`sensorLandscape`, startup tutorial guide, named controls, 0 lint errors, 0 observed crashes).
+- **`v1.4` Status:** Polished, hardened offline release (`sensorLandscape`, startup tutorial guide, named controls, 0 lint errors, 0 app crashes).
 - **Planned Next Update:** Multiplayer with **bots and another player** together in the same match — tracked in [Issue #1](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/issues/1).

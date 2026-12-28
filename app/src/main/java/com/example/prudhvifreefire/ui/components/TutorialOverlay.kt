@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -265,15 +267,20 @@ fun TutorialOverlay(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { onToggleShowOnStartup(!showOnStartup) }
-                                .padding(end = 6.dp)
+                                .toggleable(
+                                    value = showOnStartup,
+                                    role = Role.Checkbox,
+                                    onValueChange = onToggleShowOnStartup
+                                )
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
                         ) {
                             Checkbox(
                                 checked = showOnStartup,
-                                onCheckedChange = onToggleShowOnStartup,
-                                modifier = Modifier.size(28.dp),
+                                onCheckedChange = null,
+                                modifier = Modifier.size(18.dp),
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = palette.primaryBright,
                                     checkmarkColor = Color(0xFF0B0E14),
@@ -291,15 +298,20 @@ fun TutorialOverlay(
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { onToggleControlLabels(!showControlLabels) }
-                                .padding(end = 6.dp)
+                                .toggleable(
+                                    value = showControlLabels,
+                                    role = Role.Checkbox,
+                                    onValueChange = onToggleControlLabels
+                                )
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
                         ) {
                             Checkbox(
                                 checked = showControlLabels,
-                                onCheckedChange = onToggleControlLabels,
-                                modifier = Modifier.size(28.dp),
+                                onCheckedChange = null,
+                                modifier = Modifier.size(18.dp),
                                 colors = CheckboxDefaults.colors(
                                     checkedColor = palette.secondary,
                                     checkmarkColor = Color(0xFF0B0E14),
@@ -391,7 +403,7 @@ private fun TutorialItemCard(item: TutorialItem, modifier: Modifier = Modifier) 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {

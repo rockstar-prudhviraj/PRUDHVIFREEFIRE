@@ -244,26 +244,16 @@ fun StoreLuckRoyaleScreen(
                         color = palette.bgCard,
                         border = BorderStroke(1.5.dp, palette.borderGlow)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            Text(
-                                text = "${profile.activeSeason.displayName.uppercase()} ROYALE",
-                                color = palette.primaryBright,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Black
-                            )
-                            Text(
-                                text = "Guaranteed Epic/Festival at Pity ${GameRulesEngine.LUCK_ROYALE_HARD_PITY}",
-                                color = palette.textSecondary,
-                                fontSize = 11.sp
-                            )
-
-                            // Animated Spin Wheel
+                            // Animated Spin Wheel (fits cleanly in landscape without scrolling)
                             Box(
-                                modifier = Modifier.size(210.dp),
+                                modifier = Modifier.size(190.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 val sliceColors = listOf(
@@ -307,88 +297,107 @@ fun StoreLuckRoyaleScreen(
                                     }
                                     drawPath(ptr, color = palette.gold)
                                 }
-                                Text("PFF", color = Color(0xFF0B0E14), fontWeight = FontWeight.Black, fontSize = 11.sp)
+                                Text("DS", color = Color(0xFF0B0E14), fontWeight = FontWeight.Black, fontSize = 11.sp)
                             }
 
-                            // Pity progress bar
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Column {
                                     Text(
-                                        text = "Pity Counter",
-                                        color = palette.textSecondary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = "${profile.luckRoyalePity} / ${GameRulesEngine.LUCK_ROYALE_HARD_PITY}",
+                                        text = "${profile.activeSeason.displayName.uppercase()} ROYALE",
                                         color = palette.primaryBright,
-                                        fontSize = 11.sp,
+                                        fontSize = 18.sp,
                                         fontWeight = FontWeight.Black
                                     )
-                                }
-                                Spacer(Modifier.height(4.dp))
-                                LinearProgressIndicator(
-                                    progress = {
-                                        (profile.luckRoyalePity.toFloat() / GameRulesEngine.LUCK_ROYALE_HARD_PITY)
-                                            .coerceIn(0f, 1f)
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
-                                    color = palette.gold,
-                                    trackColor = Color.White.copy(alpha = 0.14f)
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Button(
-                                    onClick = {
-                                        if (!spinning && profile.luckRoyaleVouchers > 0) {
-                                            spinning = true
-                                            scope.launch {
-                                                wheelRotation.animateTo(
-                                                    targetValue = wheelRotation.value + 1080f + (1..7).random() * 45f,
-                                                    animationSpec = tween(1050, easing = FastOutSlowInEasing)
-                                                )
-                                                spinning = false
-                                                onSpinRoyale(true)
-                                            }
-                                        }
-                                    },
-                                    enabled = !spinning && profile.luckRoyaleVouchers > 0,
-                                    modifier = Modifier.weight(1f).height(48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = palette.gold, contentColor = Color(0xFF0B0E14)),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text("VOUCHER (${profile.luckRoyaleVouchers})", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    Text(
+                                        text = "Guaranteed Epic/Festival at Pity ${GameRulesEngine.LUCK_ROYALE_HARD_PITY}",
+                                        color = palette.textSecondary,
+                                        fontSize = 11.sp
+                                    )
                                 }
 
-                                Button(
-                                    onClick = {
-                                        if (!spinning && profile.totalDiamondsDisplay >= GameRulesEngine.LUCK_ROYALE_DIAMOND_COST) {
-                                            spinning = true
-                                            scope.launch {
-                                                wheelRotation.animateTo(
-                                                    targetValue = wheelRotation.value + 1080f + (1..7).random() * 45f,
-                                                    animationSpec = tween(1050, easing = FastOutSlowInEasing)
-                                                )
-                                                spinning = false
-                                                onSpinRoyale(false)
-                                            }
-                                        }
-                                    },
-                                    enabled = !spinning && profile.totalDiamondsDisplay >= GameRulesEngine.LUCK_ROYALE_DIAMOND_COST,
-                                    modifier = Modifier.weight(1f).height(48.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = palette.diamond, contentColor = Color(0xFF0B0E14)),
-                                    shape = RoundedCornerShape(12.dp)
+                                // Pity progress bar
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "Pity Counter",
+                                            color = palette.textSecondary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${profile.luckRoyalePity} / ${GameRulesEngine.LUCK_ROYALE_HARD_PITY}",
+                                            color = palette.primaryBright,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Black
+                                        )
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    LinearProgressIndicator(
+                                        progress = {
+                                            (profile.luckRoyalePity.toFloat() / GameRulesEngine.LUCK_ROYALE_HARD_PITY)
+                                                .coerceIn(0f, 1f)
+                                        },
+                                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                                        color = palette.gold,
+                                        trackColor = Color.White.copy(alpha = 0.14f)
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    DiamondGemIcon(Color(0xFF0B0E14), 13.dp)
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("${GameRulesEngine.LUCK_ROYALE_DIAMOND_COST}", fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    Button(
+                                        onClick = {
+                                            if (!spinning && profile.luckRoyaleVouchers > 0) {
+                                                spinning = true
+                                                scope.launch {
+                                                    wheelRotation.animateTo(
+                                                        targetValue = wheelRotation.value + 1080f + (1..7).random() * 45f,
+                                                        animationSpec = tween(1050, easing = FastOutSlowInEasing)
+                                                    )
+                                                    spinning = false
+                                                    onSpinRoyale(true)
+                                                }
+                                            }
+                                        },
+                                        enabled = !spinning && profile.luckRoyaleVouchers > 0,
+                                        modifier = Modifier.weight(1f).height(48.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = palette.gold, contentColor = Color(0xFF0B0E14)),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("VOUCHER (${profile.luckRoyaleVouchers})", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                                    }
+
+                                    Button(
+                                        onClick = {
+                                            if (!spinning && profile.totalDiamondsDisplay >= GameRulesEngine.LUCK_ROYALE_DIAMOND_COST) {
+                                                spinning = true
+                                                scope.launch {
+                                                    wheelRotation.animateTo(
+                                                        targetValue = wheelRotation.value + 1080f + (1..7).random() * 45f,
+                                                        animationSpec = tween(1050, easing = FastOutSlowInEasing)
+                                                    )
+                                                    spinning = false
+                                                    onSpinRoyale(false)
+                                                }
+                                            }
+                                        },
+                                        enabled = !spinning && profile.totalDiamondsDisplay >= GameRulesEngine.LUCK_ROYALE_DIAMOND_COST,
+                                        modifier = Modifier.weight(1f).height(48.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = palette.diamond, contentColor = Color(0xFF0B0E14)),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        DiamondGemIcon(Color(0xFF0B0E14), 13.dp)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("${GameRulesEngine.LUCK_ROYALE_DIAMOND_COST}", fontSize = 12.sp, fontWeight = FontWeight.Black)
+                                    }
                                 }
                             }
                         }

@@ -169,7 +169,7 @@ enum class GameMode(
         enemyBots = 1,
         allyBots = 0,
         matchDurationSec = 120,
-        eventModifier = "Private LAN Only · 10 Kill / 5 Knock",
+        eventModifier = "Private LAN Only · Offline Hotspot",
         baseGoldReward = 150,
         baseDiamondGrant = 15,
         isLocalMultiplayer = true,

@@ -154,7 +154,7 @@ fun LobbyScreen(
                                     )
                                 }
                                 Text(
-                                    text = "v1.2 OFFLINE · ${profile.activeSeason.eventSubtitle}",
+                                    text = "v1.3 OFFLINE · ${profile.activeSeason.eventSubtitle}",
                                     color = palette.textSecondary,
                                     fontSize = 8.5.sp,
                                     maxLines = 1,

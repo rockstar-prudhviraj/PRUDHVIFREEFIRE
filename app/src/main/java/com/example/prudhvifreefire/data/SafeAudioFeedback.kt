@@ -4,8 +4,11 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import com.example.prudhvifreefire.model.SeasonThemeId
-import java.util.concurrent.Executors
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
@@ -19,12 +22,19 @@ import kotlin.random.Random
 class SafeAudioFeedback {
 
     private val sampleRate = 22050
-    private val sfxExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "PFF-SfxThread").apply { isDaemon = true }
-    }
+    private val sfxExecutor = ThreadPoolExecutor(
+        1,
+        1,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(8),
+        { r -> Thread(r, "PFF-SfxThread").apply { isDaemon = true } },
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
 
     private val musicRunning = AtomicBoolean(false)
-    private var musicThread: Thread? = null
+    private val musicGeneration = AtomicInteger(0)
+    @Volatile private var musicThread: Thread? = null
     @Volatile private var musicTrack: AudioTrack? = null
     @Volatile private var currentSeason: SeasonThemeId = SeasonThemeId.IGNITE_CORE
     @Volatile private var currentMusicVolume: Float = 0.45f
@@ -51,6 +61,7 @@ class SafeAudioFeedback {
 
     private fun startMusicLoop() {
         if (musicRunning.getAndSet(true)) return
+        val myGen = musicGeneration.incrementAndGet()
         musicThread = Thread({
             var track: AudioTrack? = null
             try {
@@ -61,6 +72,7 @@ class SafeAudioFeedback {
                 ).coerceAtLeast(4096)
 
                 track = createTrack(minBuf * 2, AudioTrack.MODE_STREAM) ?: return@Thread
+                if (musicGeneration.get() != myGen || released) return@Thread
                 musicTrack = track
                 track.play()
 
@@ -68,7 +80,7 @@ class SafeAudioFeedback {
                 val stepSamples = (sampleRate * 0.24).toInt() // ~125 BPM 8th notes
                 val buffer = ShortArray(stepSamples)
 
-                while (musicRunning.get() && !released) {
+                while (musicRunning.get() && musicGeneration.get() == myGen && !released) {
                     val season = currentSeason
                     val vol = currentMusicVolume
                     val intense = inMatchMood
@@ -122,13 +134,16 @@ class SafeAudioFeedback {
                     track?.release()
                 } catch (_: Throwable) {}
                 if (musicTrack === track) musicTrack = null
-                musicRunning.set(false)
+                if (musicGeneration.get() == myGen) {
+                    musicRunning.set(false)
+                }
             }
         }, "PFF-MusicLoop").apply { isDaemon = true }
         musicThread?.start()
     }
 
     fun stopMusicLoop() {
+        musicGeneration.incrementAndGet()
         musicRunning.set(false)
         try {
             musicTrack?.pause()

@@ -12,10 +12,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 
 @Composable
-fun DionCrestIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun DionCrestIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -42,7 +41,7 @@ fun DionCrestIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun GoldCoinIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun GoldCoinIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val r = this.size.minDimension * 0.44f
         val c = Offset(this.size.width / 2f, this.size.height / 2f)
@@ -58,7 +57,7 @@ fun GoldCoinIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) 
 }
 
 @Composable
-fun DiamondGemIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun DiamondGemIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -89,7 +88,7 @@ fun DiamondGemIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier
 }
 
 @Composable
-fun CrosshairIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+fun CrosshairIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -106,7 +105,7 @@ fun CrosshairIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun SettingsGearIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+fun SettingsGearIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -127,7 +126,7 @@ fun SettingsGearIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifi
 }
 
 @Composable
-fun ShieldBadgeIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun ShieldBadgeIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -146,7 +145,7 @@ fun ShieldBadgeIcon(color: Color, size: Dp = 18.dp, modifier: Modifier = Modifie
 }
 
 @Composable
-fun MusicNoteIcon(color: Color, muted: Boolean = false, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun MusicNoteIcon(color: Color, muted: Boolean, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -163,7 +162,7 @@ fun MusicNoteIcon(color: Color, muted: Boolean = false, size: Dp = 18.dp, modifi
 }
 
 @Composable
-fun BackArrowIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifier) {
+fun BackArrowIcon(color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height
@@ -174,7 +173,7 @@ fun BackArrowIcon(color: Color, size: Dp = 20.dp, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun NavActionIcon(kind: String, color: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
+fun NavActionIcon(kind: String, color: Color, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(size)) {
         val w = this.size.width
         val h = this.size.height

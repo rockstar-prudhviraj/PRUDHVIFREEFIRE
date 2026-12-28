@@ -11,7 +11,12 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 enum class LanRole {
     IDLE,
@@ -42,6 +47,7 @@ data class LanSessionStatus(
 /**
  * Strictly local-network (offline hotspot / Wi-Fi LAN) multiplayer transport.
  * Refuses non-private public IP addresses so zero traffic can ever leave the local network.
+ * Dispatches all socket I/O off the main thread so NetworkOnMainThreadException cannot occur.
  */
 class LocalLanMultiplayerEngine {
 
@@ -52,17 +58,36 @@ class LocalLanMultiplayerEngine {
     val peerState: StateFlow<LanPeerState> = _peerState.asStateFlow()
 
     private val active = AtomicBoolean(false)
-    private var serverSocket: ServerSocket? = null
-    private var clientSocket: Socket? = null
-    private var writer: PrintWriter? = null
-    private var workerThread: Thread? = null
+    private val sessionGen = AtomicInteger(0)
+    @Volatile private var serverSocket: ServerSocket? = null
+    @Volatile private var clientSocket: Socket? = null
+    @Volatile private var writer: PrintWriter? = null
+    @Volatile private var workerThread: Thread? = null
+    @Volatile private var sendExecutor: ExecutorService? = null
 
     fun refreshLocalIp() {
         _status.value = _status.value.copy(localIp = findLocalPrivateIp())
     }
 
+    private fun ensureSendExecutor(): ExecutorService {
+        val current = sendExecutor
+        if (current != null && !current.isShutdown) return current
+        val created = ThreadPoolExecutor(
+            1,
+            1,
+            0L,
+            TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue(8),
+            { r -> Thread(r, "PFF-LanSend").apply { isDaemon = true } },
+            ThreadPoolExecutor.DiscardOldestPolicy()
+        )
+        sendExecutor = created
+        return created
+    }
+
     fun startHost(callsign: String, port: Int = DEFAULT_PORT) {
-        stop()
+        val prevThread = stop()
+        val myGen = sessionGen.incrementAndGet()
         active.set(true)
         val ip = findLocalPrivateIp()
         _status.value = LanSessionStatus(
@@ -72,25 +97,45 @@ class LocalLanMultiplayerEngine {
             statusText = "Hosting offline room on $ip:$port · waiting for peer..."
         )
         workerThread = Thread({
+            var ss: ServerSocket? = null
+            var socket: Socket? = null
             try {
-                val ss = ServerSocket()
-                ss.reuseAddress = true
-                ss.bind(InetSocketAddress(port))
+                if (prevThread != null && prevThread !== Thread.currentThread()) {
+                    try { prevThread.join(500) } catch (_: InterruptedException) {}
+                }
+                if (!active.get() || sessionGen.get() != myGen) return@Thread
+                ss = ServerSocket().apply {
+                    reuseAddress = true
+                    bind(InetSocketAddress(port))
+                }
+                if (!active.get() || sessionGen.get() != myGen) {
+                    closeQuietly(ss)
+                    return@Thread
+                }
                 serverSocket = ss
-                val socket = ss.accept()
-                if (!active.get()) {
-                    socket.close()
+                socket = ss.accept()
+                if (!active.get() || sessionGen.get() != myGen) {
+                    closeQuietly(socket)
                     return@Thread
                 }
                 clientSocket = socket
-                setupStreamsAndLoop(socket, callsign)
+                setupStreamsAndLoop(socket, callsign, myGen)
             } catch (_: Throwable) {
-                if (active.get()) {
+                if (active.get() && sessionGen.get() == myGen) {
                     _status.value = _status.value.copy(
                         role = LanRole.IDLE,
+                        peerConnected = false,
                         statusText = "Host stopped",
                         errorText = "Could not open local LAN port $port. Use 2P Offline Duel instead."
                     )
+                }
+            } finally {
+                closeQuietly(socket)
+                closeQuietly(ss)
+                if (sessionGen.get() == myGen) {
+                    writer = null
+                    clientSocket = null
+                    serverSocket = null
                 }
             }
         }, "PFF-LanHost").apply { isDaemon = true }
@@ -106,7 +151,8 @@ class LocalLanMultiplayerEngine {
             )
             return
         }
-        stop()
+        val prevThread = stop()
+        val myGen = sessionGen.incrementAndGet()
         active.set(true)
         val myIp = findLocalPrivateIp()
         _status.value = LanSessionStatus(
@@ -116,29 +162,41 @@ class LocalLanMultiplayerEngine {
             statusText = "Connecting to offline host $cleanedIp:$port..."
         )
         workerThread = Thread({
+            var socket: Socket? = null
             try {
-                val socket = Socket()
+                if (prevThread != null && prevThread !== Thread.currentThread()) {
+                    try { prevThread.join(500) } catch (_: InterruptedException) {}
+                }
+                if (!active.get() || sessionGen.get() != myGen) return@Thread
+                socket = Socket()
                 socket.connect(InetSocketAddress(cleanedIp, port), 3500)
-                if (!active.get()) {
-                    socket.close()
+                if (!active.get() || sessionGen.get() != myGen) {
+                    closeQuietly(socket)
                     return@Thread
                 }
                 clientSocket = socket
-                setupStreamsAndLoop(socket, callsign)
+                setupStreamsAndLoop(socket, callsign, myGen)
             } catch (_: Throwable) {
-                if (active.get()) {
+                if (active.get() && sessionGen.get() == myGen) {
                     _status.value = _status.value.copy(
                         role = LanRole.IDLE,
+                        peerConnected = false,
                         statusText = "Connection failed",
                         errorText = "No host found at $cleanedIp:$port on local Wi-Fi/Hotspot."
                     )
+                }
+            } finally {
+                closeQuietly(socket)
+                if (sessionGen.get() == myGen) {
+                    writer = null
+                    clientSocket = null
                 }
             }
         }, "PFF-LanJoin").apply { isDaemon = true }
         workerThread?.start()
     }
 
-    private fun setupStreamsAndLoop(socket: Socket, myCallsign: String) {
+    private fun setupStreamsAndLoop(socket: Socket, myCallsign: String, myGen: Int) {
         socket.tcpNoDelay = true
         val out = PrintWriter(socket.getOutputStream(), true)
         writer = out
@@ -151,9 +209,18 @@ class LocalLanMultiplayerEngine {
             errorText = null
         )
 
-        while (active.get() && !socket.isClosed) {
+        while (active.get() && sessionGen.get() == myGen && !socket.isClosed) {
             val line = reader.readLine() ?: break
             parsePacket(line)
+        }
+
+        if (active.get() && sessionGen.get() == myGen) {
+            active.set(false)
+            _status.value = _status.value.copy(
+                role = LanRole.IDLE,
+                peerConnected = false,
+                statusText = "Local peer disconnected"
+            )
         }
     }
 
@@ -168,12 +235,15 @@ class LocalLanMultiplayerEngine {
                 }
                 "STATE" -> {
                     if (parts.size >= 6) {
+                        val px = parts[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
+                        val py = parts[2].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
+                        val php = parts[3].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
                         _peerState.value = _peerState.value.copy(
-                            x = parts[1].toFloatOrNull() ?: 0f,
-                            y = parts[2].toFloatOrNull() ?: 0f,
-                            hp = (parts[3].toFloatOrNull() ?: 100f).coerceIn(0f, 150f),
-                            kills = (parts[4].toIntOrNull() ?: 0).coerceAtLeast(0),
-                            knocks = (parts[5].toIntOrNull() ?: 0).coerceAtLeast(0)
+                            x = px.coerceIn(-2000f, 2000f),
+                            y = py.coerceIn(-2000f, 2000f),
+                            hp = php.coerceIn(0f, 150f),
+                            kills = (parts[4].toIntOrNull() ?: 0).coerceIn(0, 999),
+                            knocks = (parts[5].toIntOrNull() ?: 0).coerceIn(0, 999)
                         )
                     }
                 }
@@ -183,23 +253,59 @@ class LocalLanMultiplayerEngine {
         }
     }
 
+    /**
+     * Thread-safe non-blocking send; dispatches socket writes to a bounded background daemon executor
+     * so calling this from a 60 FPS Compose loop can never throw NetworkOnMainThreadException or stall UI.
+     */
     fun sendState(x: Float, y: Float, hp: Float, kills: Int, knocks: Int) {
         if (!active.get()) return
+        val sx = if (x.isFinite()) x else 0f
+        val sy = if (y.isFinite()) y else 0f
+        val shp = if (hp.isFinite()) hp.coerceIn(0f, 150f) else 0f
+        val payload = "STATE|$sx|$sy|$shp|${kills.coerceAtLeast(0)}|${knocks.coerceAtLeast(0)}"
         try {
-            writer?.println("STATE|$x|$y|$hp|$kills|$knocks")
+            ensureSendExecutor().execute {
+                try {
+                    if (active.get()) {
+                        writer?.println(payload)
+                    }
+                } catch (_: Throwable) {
+                    // Ignore transient write failures while closing socket
+                }
+            }
         } catch (_: Throwable) {
+            // Executor rejected/shutdown cleanly
         }
     }
 
-    fun stop() {
+    fun stop(): Thread? {
+        sessionGen.incrementAndGet()
         active.set(false)
-        try { writer?.close() } catch (_: Throwable) {}
-        try { clientSocket?.close() } catch (_: Throwable) {}
-        try { serverSocket?.close() } catch (_: Throwable) {}
+        val exec = sendExecutor
+        sendExecutor = null
+        try { exec?.shutdownNow() } catch (_: Throwable) {}
+        val w = writer
+        val c = clientSocket
+        val s = serverSocket
+        val t = workerThread
         writer = null
         clientSocket = null
         serverSocket = null
+        workerThread = null
+        try { w?.close() } catch (_: Throwable) {}
+        closeQuietly(c)
+        closeQuietly(s)
+        try { t?.interrupt() } catch (_: Throwable) {}
         _status.value = LanSessionStatus(localIp = findLocalPrivateIp())
+        return t
+    }
+
+    private fun closeQuietly(socket: Socket?) {
+        try { socket?.close() } catch (_: Throwable) {}
+    }
+
+    private fun closeQuietly(server: ServerSocket?) {
+        try { server?.close() } catch (_: Throwable) {}
     }
 
     companion object {

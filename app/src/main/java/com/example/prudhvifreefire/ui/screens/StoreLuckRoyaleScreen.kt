@@ -63,7 +63,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun StoreLuckRoyaleScreen(
     profile: PlayerProfile,
-    initialTab: Int = 0,
     lastRoyalePrize: LuckRoyalePrize?,
     onClearRoyalePrize: () -> Unit,
     onPurchaseOffer: (StoreOffer) -> Unit,
@@ -71,7 +70,8 @@ fun StoreLuckRoyaleScreen(
     onBuySeasonPass: () -> Unit,
     onClaimPassTier: (Int, Boolean) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialTab: Int = 0
 ) {
     val palette = LocalSeasonPalette.current
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 2)) }

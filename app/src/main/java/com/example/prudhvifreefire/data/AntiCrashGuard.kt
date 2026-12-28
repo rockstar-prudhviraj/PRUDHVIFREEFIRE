@@ -113,11 +113,13 @@ object AntiCrashGuard {
     fun getHealthSummary(context: Context? = null): String {
         val dir = context?.applicationContext?.filesDir ?: appFilesDir
         val recordedEntries = try {
-            val file = dir?.let { File(it, LOG_FILE_NAME) }
-            if (file != null && file.exists()) {
-                file.readLines().count { it.startsWith("[") && it.contains("] ") }
-            } else {
-                0
+            synchronized(fileLock) {
+                val file = dir?.let { File(it, LOG_FILE_NAME) }
+                if (file != null && file.exists()) {
+                    file.readLines().count { it.startsWith("[") && it.contains("] ") }
+                } else {
+                    0
+                }
             }
         } catch (_: Throwable) {
             0

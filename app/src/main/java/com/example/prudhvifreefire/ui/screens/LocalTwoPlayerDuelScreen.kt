@@ -171,6 +171,8 @@ fun LocalTwoPlayerDuelScreen(
     }
 
     fun fire(owner: Int) {
+        if (paused || ended) return
+        if (bullets.size >= 60) bullets.removeAt(0)
         val ox = if (owner == 1) p1x else p2x
         val oy = if (owner == 1) p1y else p2y
         val tx = if (owner == 1) p2x else p1x
@@ -190,6 +192,8 @@ fun LocalTwoPlayerDuelScreen(
     }
 
     fun dropGloo(owner: Int) {
+        if (paused || ended) return
+        if (glooWalls.size >= 16) glooWalls.removeAt(0)
         if (owner == 1 && p1Gloo > 0) {
             p1Gloo--
             glooWalls.add(DuelGloo(p1x + cos(p1Aim) * 38f, p1y + sin(p1Aim) * 38f, p1Aim))
@@ -202,6 +206,7 @@ fun LocalTwoPlayerDuelScreen(
     }
 
     fun heal(owner: Int) {
+        if (paused || ended) return
         if (owner == 1 && p1Med > 0 && p1Hp < 100f) {
             p1Med--
             p1Hp = (p1Hp + 45f).coerceAtMost(100f)
@@ -249,17 +254,35 @@ fun LocalTwoPlayerDuelScreen(
                     p2Aim = atan2(iy, ix)
                 }
 
-                // Center hazard core (0 Dions)
+                // Center hazard core (0 Dions) — properly knocks/eliminates instead of negative HP soft-lock
                 if (hazardTick >= 1.2f) {
                     hazardTick = 0f
                     if (hypot(p1x, p1y) < 30f) {
-                        p1Hp -= 8f
+                        p1Hp = (p1Hp - 8f).coerceAtLeast(0f)
                         selfHazards++
                         audio.playHazardCue(s.sfxEnabled, s.sfxVolume)
+                        if (p1Hp <= 0f) {
+                            if (!p1KnockedState) {
+                                p1KnockedState = true
+                                p1Hp = 40f
+                            } else {
+                                finish(p1Won = false, earlyExit = false)
+                                return@withFrameNanos
+                            }
+                        }
                     }
                     if (hypot(p2x, p2y) < 30f) {
-                        p2Hp -= 8f
+                        p2Hp = (p2Hp - 8f).coerceAtLeast(0f)
                         audio.playHazardCue(s.sfxEnabled, s.sfxVolume)
+                        if (p2Hp <= 0f) {
+                            if (!p2KnockedState) {
+                                p2KnockedState = true
+                                p2Hp = 40f
+                            } else {
+                                finish(p1Won = true, earlyExit = false)
+                                return@withFrameNanos
+                            }
+                        }
                     }
                 }
 
@@ -285,7 +308,7 @@ fun LocalTwoPlayerDuelScreen(
                         continue
                     }
                     if (b.owner == 1 && hypot(b.x - p2x, b.y - p2y) < 20f) {
-                        p2Hp -= 20f
+                        p2Hp = (p2Hp - 20f).coerceAtLeast(0f)
                         iter.remove()
                         if (p2Hp <= 0f) {
                             if (!p2KnockedState) {
@@ -297,10 +320,11 @@ fun LocalTwoPlayerDuelScreen(
                                 p1Kills++
                                 audio.playKillCue(s.sfxEnabled, s.sfxVolume)
                                 finish(p1Won = true, earlyExit = false)
+                                break
                             }
                         }
                     } else if (b.owner == 2 && hypot(b.x - p1x, b.y - p1y) < 20f) {
-                        p1Hp -= 20f
+                        p1Hp = (p1Hp - 20f).coerceAtLeast(0f)
                         iter.remove()
                         if (p1Hp <= 0f) {
                             if (!p1KnockedState) {
@@ -312,12 +336,13 @@ fun LocalTwoPlayerDuelScreen(
                                 p2Kills++
                                 audio.playKillCue(s.sfxEnabled, s.sfxVolume)
                                 finish(p1Won = false, earlyExit = false)
+                                break
                             }
                         }
                     }
                 }
 
-                if (elapsed >= 90f) {
+                if (!ended && elapsed >= 90f) {
                     finish(p1Won = p1Hp >= p2Hp, earlyExit = false)
                 }
                 tick++

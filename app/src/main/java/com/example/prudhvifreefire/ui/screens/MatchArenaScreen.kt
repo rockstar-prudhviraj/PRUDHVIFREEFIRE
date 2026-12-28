@@ -336,6 +336,7 @@ fun MatchArenaScreen(
     }
 
     fun firePlayerShot() {
+        if (paused || matchEnded) return
         if (reloadTimer > 0f) return
         if (ammo <= 0) {
             reloadTimer = 1.1f
@@ -357,6 +358,7 @@ fun MatchArenaScreen(
         val spread = if (scoped) weapon.spread * 0.35f else weapon.spread
         val shotAngle = baseAngle + (Random.nextFloat() - 0.5f) * 2f * spread
         val speed = 820f
+        if (bullets.size >= 80) bullets.removeAt(0)
         bullets.add(
             Bullet(
                 ownerId = "player",
@@ -377,17 +379,18 @@ fun MatchArenaScreen(
     }
 
     fun deployGlooWall() {
-        if (glooCount <= 0) return
+        if (paused || matchEnded || glooCount <= 0) return
         glooCount--
-        val gx = playerX + cos(playerAim) * 52f
-        val gy = playerY + sin(playerAim) * 52f
+        if (glooWalls.size >= 24) glooWalls.removeAt(0)
+        val gx = (playerX + cos(playerAim) * 52f).coerceIn(-arenaR + 24f, arenaR - 24f)
+        val gy = (playerY + sin(playerAim) * 52f).coerceIn(-arenaR + 24f, arenaR - 24f)
         glooWalls.add(GlooWall(gx, gy, playerAim))
         audio.playGlooDeployCue(s.sfxEnabled, s.sfxVolume)
         emitToast("GLOO WALL", "Cover deployed!", 0xFF00E5FF)
     }
 
     fun throwGrenade() {
-        if (grenadeCount <= 0) return
+        if (paused || matchEnded || grenadeCount <= 0) return
         grenadeCount--
         showGrenadeWheel = false
         val speed = 340f
@@ -404,13 +407,14 @@ fun MatchArenaScreen(
     }
 
     fun startMedkit() {
-        if (medkitCount <= 0 || playerHp >= maxPlayerHp || healTimer > 0f) return
+        if (paused || matchEnded || medkitCount <= 0 || playerHp >= maxPlayerHp || healTimer > 0f) return
         medkitCount--
         healTimer = 1.3f
         audio.playHealCue(s.sfxEnabled, s.sfxVolume)
     }
 
     fun triggerJump() {
+        if (paused || matchEnded) return
         if (jumpOffset <= 1f && jumpVel == 0f) {
             stance = Stance.STAND
             jumpVel = 240f
@@ -422,6 +426,7 @@ fun MatchArenaScreen(
         bot.hp -= dmg
         bot.hitFlash = 0.16f
         if (s.showDamageNumbers) {
+            if (damagePops.size >= 40) damagePops.removeAt(0)
             damagePops.add(
                 DamagePop(
                     x = bot.x + (Random.nextFloat() - 0.5f) * 20f,
@@ -632,12 +637,13 @@ fun MatchArenaScreen(
                             val d = hypot(targetX - bot.x, targetY - bot.y)
                             val ang = atan2(targetY - bot.y, targetX - bot.x)
                             if (d > 170f) {
-                                bot.x += cos(ang) * 98f * dt
-                                bot.y += sin(ang) * 98f * dt
+                                bot.x = (bot.x + cos(ang) * 98f * dt).coerceIn(-arenaR + 28f, arenaR - 28f)
+                                bot.y = (bot.y + sin(ang) * 98f * dt).coerceIn(-arenaR + 28f, arenaR - 28f)
                             }
                             bot.shootCooldown -= dt
                             if (bot.shootCooldown <= 0f && d < 340f) {
                                 bot.shootCooldown = 0.72f
+                                if (bullets.size >= 80) bullets.removeAt(0)
                                 bullets.add(
                                     Bullet(
                                         ownerId = bot.id,
@@ -752,6 +758,7 @@ fun MatchArenaScreen(
                     gr.y += gr.vy * dt * 0.72f
                     gr.fuse -= dt
                     if (gr.fuse <= 0f) {
+                        if (explosions.size >= 24) explosions.removeAt(0)
                         explosions.add(
                             ExplosionEffect(
                                 x = gr.x,

@@ -1,0 +1,245 @@
+name: Daily Bug & Crash Check
+
+on:
+  schedule:
+    # Runs every day at 02:45 UTC (08:15 AM IST) — squarely inside 8:00 AM–9:00 AM IST.
+    # Executes on GitHub's cloud servers even if your phone and PC are completely OFF.
+    - cron: '45 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  daily-bug-and-crash-check:
+    name: Bug, Crash & Build Audit (IST 08:15 AM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK & accept licenses
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x ./gradlew
+
+      - name: Run unit & anti-crash tests
+        id: unit_tests
+        continue-on-error: true
+        run: ./gradlew :app:testDebugUnitTest --stacktrace
+
+      - name: Run Android Lint bug & security scan
+        id: lint_scan
+        continue-on-error: true
+        run: ./gradlew :app:lintDebug --stacktrace
+
+      - name: Verify debug APK builds cleanly
+        id: build_apk
+        continue-on-error: true
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Build daily health report
+        id: report
+        if: always()
+        shell: python3 {0}
+        env:
+          UNIT_OUTCOME: ${{ steps.unit_tests.outcome }}
+          LINT_OUTCOME: ${{ steps.lint_scan.outcome }}
+          BUILD_OUTCOME: ${{ steps.build_apk.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO_NAME: ${{ github.repository }}
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone, timedelta
+
+          ist = timezone(timedelta(hours=5, minutes=30))
+          now_utc = datetime.now(timezone.utc)
+          now_ist = now_utc.astimezone(ist)
+          date_ist = now_ist.strftime("%Y-%m-%d %I:%M %p IST")
+          date_utc = now_utc.strftime("%Y-%m-%d %H:%M UTC")
+          short_sha = os.environ.get("COMMIT_SHA", "")[:7]
+          run_url = os.environ.get("RUN_URL", "")
+          repo = os.environ.get("REPO_NAME", "")
+
+          tests_total = tests_fail = tests_err = tests_skip = 0
+          failed_cases = []
+          for path in glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"):
+              try:
+                  root = ET.parse(path).getroot()
+                  tests_total += int(root.attrib.get("tests", 0))
+                  tests_fail += int(root.attrib.get("failures", 0))
+                  tests_err += int(root.attrib.get("errors", 0))
+                  tests_skip += int(root.attrib.get("skipped", 0))
+                  for tc in root.findall("testcase"):
+                      if tc.find("failure") is not None or tc.find("error") is not None:
+                          failed_cases.append(f"{tc.attrib.get('classname')}.{tc.attrib.get('name')}")
+              except Exception:
+                  pass
+
+          lint_errors = lint_warnings = 0
+          lint_path = "app/build/reports/lint-results-debug.xml"
+          if os.path.exists(lint_path):
+              try:
+                  lroot = ET.parse(lint_path).getroot()
+                  for issue in lroot.findall("issue"):
+                      sev = issue.attrib.get("severity", "")
+                      if sev in ("Error", "Fatal"):
+                          lint_errors += 1
+                      elif sev == "Warning":
+                          lint_warnings += 1
+              except Exception:
+                  pass
+
+          u_out = os.environ.get("UNIT_OUTCOME", "unknown")
+          l_out = os.environ.get("LINT_OUTCOME", "unknown")
+          b_out = os.environ.get("BUILD_OUTCOME", "unknown")
+          all_ok = (u_out == "success") and (l_out == "success") and (b_out == "success") and (tests_fail + tests_err == 0) and (lint_errors == 0)
+
+          status_emoji = "✅" if all_ok else "❌"
+          status_text = "PASS" if all_ok else "FAIL"
+          subject = f"{status_emoji} Dion Strike Daily Check: {status_text} ({now_ist.strftime('%Y-%m-%d')})"
+
+          lines = [
+              f"### {status_emoji} Dion Strike — Daily Bug & Crash Report ({status_text})",
+              "",
+              f"- **Run Time:** {date_ist} (`{date_utc}`)",
+              f"- **Repository:** `{repo}` (`main` @ `{short_sha}`)",
+              f"- **Unit & Anti-Crash Tests:** `{u_out}` — **{tests_total} run**, **{tests_fail + tests_err} failed**, {tests_skip} skipped",
+              f"- **Android Lint Scan:** `{l_out}` — **{lint_errors} errors**, {lint_warnings} warnings",
+              f"- **Debug APK Compile:** `{b_out}`",
+              f"- **Full Logs & Reports:** {run_url}",
+          ]
+          if failed_cases:
+              lines.append("")
+              lines.append("**Failed Test Cases:**")
+              for fc in failed_cases[:15]:
+                  lines.append(f"- `{fc}`")
+          lines.append("")
+          lines.append("_Ran automatically on GitHub Actions cloud runners (independent of your phone/PC power state)._")
+
+          report_md = "\n".join(lines)
+          with open("daily_report.md", "w", encoding="utf-8") as f:
+              f.write(report_md + "\n")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write(report_md + "\n")
+
+          gh_out = os.environ.get("GITHUB_OUTPUT")
+          if gh_out:
+              with open(gh_out, "a", encoding="utf-8") as f:
+                  f.write(f"status={status_text}\n")
+                  f.write(f"all_ok={'true' if all_ok else 'false'}\n")
+                  f.write(f"subject={subject}\n")
+
+      - name: Upload test, lint & summary reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-health-reports-${{ github.run_number }}
+          path: |
+            daily_report.md
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Post daily report to GitHub Issue (triggers GitHub email alert)
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          CHECK_OK: ${{ steps.report.outputs.all_ok }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.existsSync('daily_report.md')
+              ? fs.readFileSync('daily_report.md', 'utf8')
+              : 'Daily check finished but report file was not generated.';
+            const allOk = process.env.CHECK_OK === 'true';
+            const ownerHandle = process.env.REPO_OWNER;
+            const title = 'Daily Bug & Crash Report — Dion Strike';
+            const bodyWithPing = `${report}\n\ncc @${ownerHandle}`;
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+
+            const existing = issues.find(i => i.title === title);
+            const targetLabels = allOk ? ['daily-report'] : ['daily-report', 'bug'];
+
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body: bodyWithPing
+              });
+              await github.rest.issues.setLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                labels: targetLabels
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body: bodyWithPing,
+                labels: targetLabels
+              });
+            }
+
+      - name: Check optional direct SMTP email configuration
+        id: smtp_check
+        if: always()
+        env:
+          SMTP_EMAIL: ${{ secrets.SMTP_EMAIL }}
+          SMTP_APP_PASSWORD: ${{ secrets.SMTP_APP_PASSWORD }}
+        run: |
+          if [ -n "$SMTP_EMAIL" ] && [ -n "$SMTP_APP_PASSWORD" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Direct SMTP secrets not configured; GitHub Issue email notification posted above."
+          fi
+
+      - name: Send direct daily email via SMTP (optional, when secrets are set)
+        if: always() && steps.smtp_check.outputs.enabled == 'true'
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ vars.SMTP_SERVER || 'smtp.gmail.com' }}
+          server_port: ${{ vars.SMTP_PORT || 465 }}
+          secure: true
+          username: ${{ secrets.SMTP_EMAIL }}
+          password: ${{ secrets.SMTP_APP_PASSWORD }}
+          subject: ${{ steps.report.outputs.subject }}
+          to: ${{ secrets.REPORT_TO_EMAIL || secrets.SMTP_EMAIL }}
+          from: "Dion Strike Daily Bot <${{ secrets.SMTP_EMAIL }}>"
+          markdown_body: file://daily_report.md
+
+      - name: Fail job if any check failed
+        if: steps.report.outputs.all_ok != 'true'
+        run: exit 1

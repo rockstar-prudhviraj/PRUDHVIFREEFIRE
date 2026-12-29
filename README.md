@@ -2,8 +2,8 @@
 
 > **Offline-first tactical action game** built with **Kotlin**, **Jetpack Compose**, and **Material 3**.
 
-[![Latest Release](https://img.shields.io/github/v/release/rockstar-prudhviraj/PRUDHVIFREEFIRE?label=release&color=ff6d00)](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/releases/latest)
-[![Daily Health Check](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/actions/workflows/daily-check.yml/badge.svg)](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/actions/workflows/daily-check.yml)
+[![Latest Release](https://img.shields.io/github/v/release/rockstar-prudhviraj/Prudhvi-Dion-Strike?label=release&color=ff6d00)](https://github.com/rockstar-prudhviraj/Prudhvi-Dion-Strike/releases/latest)
+[![Daily Health Check](https://github.com/rockstar-prudhviraj/Prudhvi-Dion-Strike/actions/workflows/daily-check.yml/badge.svg)](https://github.com/rockstar-prudhviraj/Prudhvi-Dion-Strike/actions/workflows/daily-check.yml)
 
 ---
 
@@ -97,4 +97,4 @@ keyPassword=YOUR_KEY_PASSWORD
 
 ## Roadmap
 - **`v1.4` Status:** Polished, hardened offline release (`sensorLandscape`, startup tutorial guide, named controls, 0 lint errors, 0 app crashes).
-- **Planned Next Update:** Multiplayer with **bots and another player** together in the same match — tracked in [Issue #1](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/issues/1).
+- **Planned Next Update:** Multiplayer with **bots and another player** together in the same match — tracked in [Issue #1](https://github.com/rockstar-prudhviraj/Prudhvi-Dion-Strike/issues/1).

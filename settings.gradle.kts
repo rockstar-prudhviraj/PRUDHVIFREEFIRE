@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PRUDHVIFREEFIRE"
+rootProject.name = "PrudhviDionStrike"
 include(":app")
  

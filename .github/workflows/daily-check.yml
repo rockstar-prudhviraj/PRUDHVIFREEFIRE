@@ -113,10 +113,10 @@ jobs:
 
           status_emoji = "✅" if all_ok else "❌"
           status_text = "PASS" if all_ok else "FAIL"
-          subject = f"{status_emoji} Dion Strike Daily Check: {status_text} ({now_ist.strftime('%Y-%m-%d')})"
+          subject = f"{status_emoji} Prudhvi Dion Strike Daily Check: {status_text} ({now_ist.strftime('%Y-%m-%d')})"
 
           lines = [
-              f"### {status_emoji} Dion Strike — Daily Bug & Crash Report ({status_text})",
+              f"### {status_emoji} Prudhvi Dion Strike — Daily Bug & Crash Report ({status_text})",
               "",
               f"- **Run Time:** {date_ist} (`{date_utc}`)",
               f"- **Repository:** `{repo}` (`main` @ `{short_sha}`)",
@@ -176,7 +176,7 @@ jobs:
               : 'Daily check finished but report file was not generated.';
             const allOk = process.env.CHECK_OK === 'true';
             const ownerHandle = process.env.REPO_OWNER;
-            const title = 'Daily Bug & Crash Report — Dion Strike';
+            const title = 'Daily Bug & Crash Report — Prudhvi Dion Strike';
             const bodyWithPing = `${report}\n\ncc @${ownerHandle}`;
 
             const { data: issues } = await github.rest.issues.listForRepo({
@@ -237,7 +237,7 @@ jobs:
           password: ${{ secrets.SMTP_APP_PASSWORD }}
           subject: ${{ steps.report.outputs.subject }}
           to: ${{ secrets.REPORT_TO_EMAIL || secrets.SMTP_EMAIL }}
-          from: "Dion Strike Daily Bot <${{ secrets.SMTP_EMAIL }}>"
+          from: "Prudhvi Dion Strike Daily Bot <${{ secrets.SMTP_EMAIL }}>"
           markdown_body: file://daily_report.md
 
       - name: Fail job if any check failed

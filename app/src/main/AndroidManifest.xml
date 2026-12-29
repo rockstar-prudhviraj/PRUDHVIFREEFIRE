@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
-        android:name=".PrudhviFreeFireApplication"
+        android:name=".PrudhviDionStrikeApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -15,7 +15,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PRUDHVIFREEFIRE"
+        android:theme="@style/Theme.PrudhviDionStrike"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
@@ -23,7 +23,7 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/Theme.PRUDHVIFREEFIRE"
+            android:theme="@style/Theme.PrudhviDionStrike"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

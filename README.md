@@ -1,6 +1,6 @@
-# Dion Strike
+# Prudhvi Dion Strike
 
-> **Offline-first tactical action game** built with **Kotlin**, **Jetpack Compose**, and **Material 3** *(formerly `PRUDHVIFREEFIRE`)*.
+> **Offline-first tactical action game** built with **Kotlin**, **Jetpack Compose**, and **Material 3**.
 
 [![Latest Release](https://img.shields.io/github/v/release/rockstar-prudhviraj/PRUDHVIFREEFIRE?label=release&color=ff6d00)](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/releases/latest)
 [![Daily Health Check](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/actions/workflows/daily-check.yml/badge.svg)](https://github.com/rockstar-prudhviraj/PRUDHVIFREEFIRE/actions/workflows/daily-check.yml)
@@ -36,15 +36,15 @@
 - `android:usesCleartextTraffic="false"` — zero HTTP traffic.
 - Normal permissions only (`INTERNET`, `ACCESS_NETWORK_STATE`) for optional private-IP local Wi-Fi/Hotspot LAN play.
 - Zero social hubs, friend lists, guilds, voice/text chat, or account linking.
-- Explicit backup rules (`backup_rules.xml`, `data_extraction_rules.xml`) back up only local player progress (`prudhvifreefire_local_store.xml`); diagnostic logs stay device-only.
+- Explicit backup rules (`backup_rules.xml`, `data_extraction_rules.xml`) back up only local player progress (`prudhvi_dion_strike_local_store.xml`); diagnostic logs stay device-only.
 
 ---
 
 ## Project Details
 | Property | Value |
 | --- | --- |
-| App Name | **Dion Strike** |
-| Application ID | `com.prudhviraj.prudhvifreefire` |
+| App Name | **Prudhvi Dion Strike** |
+| Application ID | `com.prudhviraj.prudhvidionstrike` |
 | Version | `1.4` (`versionCode = 5`) |
 | Min / Target / Compile SDK | `24` / `37` / `37` |
 | Orientation | `sensorLandscape` |
@@ -88,7 +88,7 @@ keyPassword=YOUR_KEY_PASSWORD
 - Runs **unit & anti-crash tests** (`:app:testDebugUnitTest`), **Android Lint bug/security scan** (`:app:lintDebug`), and **Debug APK compile check** (`:app:assembleDebug`).
 - Builds a clean daily PASS/FAIL summary (`daily_report.md`) and uploads HTML/XML report artifacts for 14 days.
 - **Automatic Daily Email (2 options):**
-  1. **Zero-secret GitHub Email (active automatically):** Every day (PASS or FAIL), the workflow posts a fresh report comment pinging `@rockstar-prudhviraj` on the **`Daily Bug & Crash Report — Dion Strike`** Issue (adding the `bug` label on failure). Enable email alerts in **GitHub → Settings → Notifications**.
+  1. **Zero-secret GitHub Email (active automatically):** Every day (PASS or FAIL), the workflow posts a fresh report comment pinging `@rockstar-prudhviraj` on the **`Daily Bug & Crash Report — Prudhvi Dion Strike`** Issue (adding the `bug` label on failure). Enable email alerts in **GitHub → Settings → Notifications**.
   2. **Optional Direct Gmail/SMTP Email:** Add repository secrets `SMTP_EMAIL`, `SMTP_APP_PASSWORD` (and optional `REPORT_TO_EMAIL`) in **Settings → Secrets and variables → Actions** to also receive a direct formatted email every morning.
 
 > **Note:** GitHub Actions cannot automatically push `.github/workflows/*.yml` with a token that lacks the `workflow` scope. Once pushed with `gh auth refresh -h github.com -s workflow && git push origin main`, it runs automatically every morning.

@@ -13,13 +13,13 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "com.example.prudhvifreefire"
+    namespace = "com.prudhviraj.prudhvidionstrike"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.prudhviraj.prudhvifreefire"
+        applicationId = "com.prudhviraj.prudhvidionstrike"
         minSdk = 24
         targetSdk = 37
         versionCode = 6

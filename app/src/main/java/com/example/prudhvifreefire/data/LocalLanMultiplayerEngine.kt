@@ -25,6 +25,51 @@ enum class LanRole {
     CONNECTED
 }
 
+enum class LanTeamMode(val label: String) {
+    COOP_WITH_BOTS("Co-op + Bots"),
+    VERSUS_WITH_BOTS("Versus + Bots")
+}
+
+data class LanRoomConfig(
+    val enemyBotCount: Int = 6,
+    val allyBotCount: Int = 2,
+    val botBackfillEnabled: Boolean = true,
+    val teamMode: LanTeamMode = LanTeamMode.COOP_WITH_BOTS,
+    val matchSeed: Int = 42
+) {
+    fun sanitized(): LanRoomConfig = copy(
+        enemyBotCount = enemyBotCount.coerceIn(MIN_ENEMY_BOTS, MAX_ENEMY_BOTS),
+        allyBotCount = allyBotCount.coerceIn(MIN_ALLY_BOTS, MAX_ALLY_BOTS),
+        matchSeed = matchSeed.coerceIn(1, 999_999)
+    )
+
+    /**
+     * Computes effective (enemyBots, allyBots) for a match, automatically backfilling
+     * an AI teammate or rival when a second human player has not connected yet.
+     */
+    fun computeEffectiveBots(peerConnected: Boolean): Pair<Int, Int> {
+        val safe = sanitized()
+        if (peerConnected || !safe.botBackfillEnabled) {
+            return safe.enemyBotCount to safe.allyBotCount
+        }
+        return when (safe.teamMode) {
+            LanTeamMode.COOP_WITH_BOTS -> {
+                safe.enemyBotCount to (safe.allyBotCount + 1).coerceAtMost(MAX_ALLY_BOTS)
+            }
+            LanTeamMode.VERSUS_WITH_BOTS -> {
+                (safe.enemyBotCount + 1).coerceAtMost(MAX_ENEMY_BOTS) to safe.allyBotCount
+            }
+        }
+    }
+
+    companion object {
+        const val MIN_ENEMY_BOTS = 1
+        const val MAX_ENEMY_BOTS = 12
+        const val MIN_ALLY_BOTS = 0
+        const val MAX_ALLY_BOTS = 4
+    }
+}
+
 data class LanPeerState(
     val x: Float = 200f,
     val y: Float = 0f,
@@ -36,16 +81,20 @@ data class LanPeerState(
 
 data class LanSessionStatus(
     val role: LanRole = LanRole.IDLE,
+    val isHost: Boolean = false,
     val localIp: String = "127.0.0.1",
     val port: Int = LocalLanMultiplayerEngine.DEFAULT_PORT,
-    val statusText: String = "Ready for offline Wi-Fi / Hotspot room",
+    val statusText: String = "Ready for offline Wi-Fi / Hotspot room with AI bots",
     val peerConnected: Boolean = false,
     val peerCallsign: String? = null,
+    val matchStarted: Boolean = false,
+    val roomConfig: LanRoomConfig = LanRoomConfig(),
     val errorText: String? = null
 )
 
 /**
- * Strictly local-network (offline hotspot / Wi-Fi LAN) multiplayer transport.
+ * Strictly local-network (offline hotspot / Wi-Fi LAN) multiplayer transport supporting
+ * both human peers and AI bot backfill in the same match.
  * Refuses non-private public IP addresses so zero traffic can ever leave the local network.
  * Dispatches all socket I/O off the main thread so NetworkOnMainThreadException cannot occur.
  */
@@ -69,6 +118,30 @@ class LocalLanMultiplayerEngine {
         _status.value = _status.value.copy(localIp = findLocalPrivateIp())
     }
 
+    fun updateRoomConfig(config: LanRoomConfig) {
+        val safe = config.sanitized()
+        val current = _status.value
+        _status.value = current.copy(roomConfig = safe)
+        if (current.peerConnected && current.isHost) {
+            enqueueSend(formatRoomPacket(safe))
+        }
+    }
+
+    fun clearMatchStartedFlag() {
+        _status.value = _status.value.copy(matchStarted = false)
+    }
+
+    fun broadcastStartMatch(seed: Int? = null) {
+        val safeConfig = _status.value.roomConfig.let {
+            if (seed != null) it.copy(matchSeed = seed).sanitized() else it.sanitized()
+        }
+        _status.value = _status.value.copy(roomConfig = safeConfig, matchStarted = true)
+        if (_status.value.peerConnected) {
+            enqueueSend(formatRoomPacket(safeConfig))
+            enqueueSend("START|${safeConfig.matchSeed}")
+        }
+    }
+
     private fun ensureSendExecutor(): ExecutorService {
         val current = sendExecutor
         if (current != null && !current.isShutdown) return current
@@ -77,7 +150,7 @@ class LocalLanMultiplayerEngine {
             1,
             0L,
             TimeUnit.MILLISECONDS,
-            ArrayBlockingQueue(8),
+            ArrayBlockingQueue(12),
             { r -> Thread(r, "PFF-LanSend").apply { isDaemon = true } },
             ThreadPoolExecutor.DiscardOldestPolicy()
         )
@@ -85,16 +158,34 @@ class LocalLanMultiplayerEngine {
         return created
     }
 
+    private fun enqueueSend(payload: String) {
+        if (!active.get()) return
+        AntiCrashGuard.safeLaunch("LAN.enqueueSend") {
+            ensureSendExecutor().execute {
+                try {
+                    if (active.get()) {
+                        writer?.println(payload)
+                    }
+                } catch (_: Throwable) {
+                    // Ignore transient write failures while closing socket
+                }
+            }
+        }
+    }
+
     fun startHost(callsign: String, port: Int = DEFAULT_PORT) {
+        val preservedConfig = _status.value.roomConfig.sanitized()
         val prevThread = stop()
         val myGen = sessionGen.incrementAndGet()
         active.set(true)
         val ip = findLocalPrivateIp()
         _status.value = LanSessionStatus(
             role = LanRole.HOSTING,
+            isHost = true,
             localIp = ip,
             port = port,
-            statusText = "Hosting offline room on $ip:$port · waiting for peer..."
+            roomConfig = preservedConfig,
+            statusText = "Hosting offline room on $ip:$port · waiting for peer (bot backfill ready)..."
         )
         workerThread = Thread({
             var ss: ServerSocket? = null
@@ -119,14 +210,15 @@ class LocalLanMultiplayerEngine {
                     return@Thread
                 }
                 clientSocket = socket
-                setupStreamsAndLoop(socket, callsign, myGen)
+                setupStreamsAndLoop(socket, callsign, myGen, isHostRole = true)
             } catch (_: Throwable) {
                 if (active.get() && sessionGen.get() == myGen) {
                     _status.value = _status.value.copy(
                         role = LanRole.IDLE,
+                        isHost = false,
                         peerConnected = false,
                         statusText = "Host stopped",
-                        errorText = "Could not open local LAN port $port. Use 2P Offline Duel instead."
+                        errorText = "Could not open local LAN port $port. Use 2P + Bots Same-Device mode instead."
                     )
                 }
             } finally {
@@ -151,14 +243,17 @@ class LocalLanMultiplayerEngine {
             )
             return
         }
+        val preservedConfig = _status.value.roomConfig.sanitized()
         val prevThread = stop()
         val myGen = sessionGen.incrementAndGet()
         active.set(true)
         val myIp = findLocalPrivateIp()
         _status.value = LanSessionStatus(
             role = LanRole.JOINING,
+            isHost = false,
             localIp = myIp,
             port = port,
+            roomConfig = preservedConfig,
             statusText = "Connecting to offline host $cleanedIp:$port..."
         )
         workerThread = Thread({
@@ -175,11 +270,12 @@ class LocalLanMultiplayerEngine {
                     return@Thread
                 }
                 clientSocket = socket
-                setupStreamsAndLoop(socket, callsign, myGen)
+                setupStreamsAndLoop(socket, callsign, myGen, isHostRole = false)
             } catch (_: Throwable) {
                 if (active.get() && sessionGen.get() == myGen) {
                     _status.value = _status.value.copy(
                         role = LanRole.IDLE,
+                        isHost = false,
                         peerConnected = false,
                         statusText = "Connection failed",
                         errorText = "No host found at $cleanedIp:$port on local Wi-Fi/Hotspot."
@@ -196,16 +292,20 @@ class LocalLanMultiplayerEngine {
         workerThread?.start()
     }
 
-    private fun setupStreamsAndLoop(socket: Socket, myCallsign: String, myGen: Int) {
+    private fun setupStreamsAndLoop(socket: Socket, myCallsign: String, myGen: Int, isHostRole: Boolean) {
         socket.tcpNoDelay = true
         val out = PrintWriter(socket.getOutputStream(), true)
         writer = out
         val reader = BufferedReader(InputStreamReader(socket.getInputStream()))
-        out.println("HELLO|$myCallsign")
+        out.println("HELLO|${sanitizeCallsign(myCallsign)}")
+        if (isHostRole) {
+            out.println(formatRoomPacket(_status.value.roomConfig.sanitized()))
+        }
         _status.value = _status.value.copy(
             role = LanRole.CONNECTED,
+            isHost = isHostRole,
             peerConnected = true,
-            statusText = "Connected to local peer · Ready to drop!",
+            statusText = "Connected to local peer · Bots synced & ready!",
             errorText = null
         )
 
@@ -219,25 +319,55 @@ class LocalLanMultiplayerEngine {
             _status.value = _status.value.copy(
                 role = LanRole.IDLE,
                 peerConnected = false,
-                statusText = "Local peer disconnected"
+                statusText = "Local peer disconnected — AI bot backfill available"
             )
         }
     }
 
+    internal fun parsePacketForTest(line: String) {
+        parsePacket(line)
+    }
+
     private fun parsePacket(line: String) {
-        try {
+        AntiCrashGuard.safeLaunch("LAN.parsePacket") {
             val parts = line.split("|")
             when (parts.firstOrNull()) {
                 "HELLO" -> {
-                    val peerName = parts.getOrNull(1)?.take(16).orEmpty().ifBlank { "PEER-02" }
+                    val peerName = sanitizeCallsign(parts.getOrNull(1).orEmpty())
                     _status.value = _status.value.copy(peerCallsign = peerName)
                     _peerState.value = _peerState.value.copy(callsign = peerName)
                 }
+                "ROOM" -> {
+                    if (parts.size >= 6) {
+                        val enemy = parts[1].toIntOrNull() ?: return@safeLaunch
+                        val ally = parts[2].toIntOrNull() ?: return@safeLaunch
+                        val backfill = parts[3] == "1"
+                        val mode = LanTeamMode.entries.firstOrNull { it.name == parts[4] }
+                            ?: LanTeamMode.COOP_WITH_BOTS
+                        val seed = parts[5].toIntOrNull() ?: 42
+                        val synced = LanRoomConfig(
+                            enemyBotCount = enemy,
+                            allyBotCount = ally,
+                            botBackfillEnabled = backfill,
+                            teamMode = mode,
+                            matchSeed = seed
+                        ).sanitized()
+                        _status.value = _status.value.copy(roomConfig = synced)
+                    }
+                }
+                "START" -> {
+                    val seed = parts.getOrNull(1)?.toIntOrNull() ?: _status.value.roomConfig.matchSeed
+                    val synced = _status.value.roomConfig.copy(matchSeed = seed).sanitized()
+                    _status.value = _status.value.copy(
+                        roomConfig = synced,
+                        matchStarted = true
+                    )
+                }
                 "STATE" -> {
                     if (parts.size >= 6) {
-                        val px = parts[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
-                        val py = parts[2].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
-                        val php = parts[3].toFloatOrNull()?.takeIf { it.isFinite() } ?: return
+                        val px = parts[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: return@safeLaunch
+                        val py = parts[2].toFloatOrNull()?.takeIf { it.isFinite() } ?: return@safeLaunch
+                        val php = parts[3].toFloatOrNull()?.takeIf { it.isFinite() } ?: return@safeLaunch
                         _peerState.value = _peerState.value.copy(
                             x = px.coerceIn(-2000f, 2000f),
                             y = py.coerceIn(-2000f, 2000f),
@@ -248,8 +378,6 @@ class LocalLanMultiplayerEngine {
                     }
                 }
             }
-        } catch (_: Throwable) {
-            // Drop malformed local packets safely
         }
     }
 
@@ -262,23 +390,11 @@ class LocalLanMultiplayerEngine {
         val sx = if (x.isFinite()) x else 0f
         val sy = if (y.isFinite()) y else 0f
         val shp = if (hp.isFinite()) hp.coerceIn(0f, 150f) else 0f
-        val payload = "STATE|$sx|$sy|$shp|${kills.coerceAtLeast(0)}|${knocks.coerceAtLeast(0)}"
-        try {
-            ensureSendExecutor().execute {
-                try {
-                    if (active.get()) {
-                        writer?.println(payload)
-                    }
-                } catch (_: Throwable) {
-                    // Ignore transient write failures while closing socket
-                }
-            }
-        } catch (_: Throwable) {
-            // Executor rejected/shutdown cleanly
-        }
+        enqueueSend("STATE|$sx|$sy|$shp|${kills.coerceAtLeast(0)}|${knocks.coerceAtLeast(0)}")
     }
 
     fun stop(): Thread? {
+        val preservedConfig = _status.value.roomConfig.sanitized()
         sessionGen.incrementAndGet()
         active.set(false)
         val exec = sendExecutor
@@ -296,7 +412,10 @@ class LocalLanMultiplayerEngine {
         closeQuietly(c)
         closeQuietly(s)
         try { t?.interrupt() } catch (_: Throwable) {}
-        _status.value = LanSessionStatus(localIp = findLocalPrivateIp())
+        _status.value = LanSessionStatus(
+            localIp = findLocalPrivateIp(),
+            roomConfig = preservedConfig
+        )
         return t
     }
 
@@ -310,6 +429,16 @@ class LocalLanMultiplayerEngine {
 
     companion object {
         const val DEFAULT_PORT = 47891
+
+        fun formatRoomPacket(config: LanRoomConfig): String {
+            val safe = config.sanitized()
+            val backfillFlag = if (safe.botBackfillEnabled) "1" else "0"
+            return "ROOM|${safe.enemyBotCount}|${safe.allyBotCount}|$backfillFlag|${safe.teamMode.name}|${safe.matchSeed}"
+        }
+
+        private fun sanitizeCallsign(raw: String): String {
+            return raw.replace("|", "").trim().take(16).ifBlank { "PEER-02" }
+        }
 
         fun isPrivateLocalIp(ip: String): Boolean {
             if (ip == "127.0.0.1" || ip.equals("localhost", ignoreCase = true)) return true

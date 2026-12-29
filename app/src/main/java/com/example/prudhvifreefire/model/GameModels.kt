@@ -162,18 +162,31 @@ enum class GameMode(
         isLocalMultiplayer = true,
         arenaRadius = 520f
     ),
+    MULTIPLAYER_WITH_BOTS(
+        title = "2P + Bots Squad",
+        subtitle = "P1 & P2 + AI Bots Together",
+        category = "MULTIPLAYER",
+        enemyBots = 6,
+        allyBots = 2,
+        matchDurationSec = 120,
+        eventModifier = "Co-op or VS + AI Bot Backfill · 10K/5N",
+        baseGoldReward = 155,
+        baseDiamondGrant = 16,
+        isLocalMultiplayer = true,
+        arenaRadius = 640f
+    ),
     LAN_HOTSPOT_VERSUS(
         title = "Local Hotspot / LAN",
-        subtitle = "Same Wi-Fi / Hotspot · No Internet",
-        category = "OFFLINE MP",
-        enemyBots = 1,
-        allyBots = 0,
-        matchDurationSec = 120,
-        eventModifier = "Private LAN Only · Offline Hotspot",
-        baseGoldReward = 150,
-        baseDiamondGrant = 15,
+        subtitle = "Friends + Bot Squad · No Internet",
+        category = "MULTIPLAYER",
+        enemyBots = 6,
+        allyBots = 2,
+        matchDurationSec = 135,
+        eventModifier = "Private LAN + AI Bot Backfill · Co-op / VS",
+        baseGoldReward = 165,
+        baseDiamondGrant = 18,
         isLocalMultiplayer = true,
-        arenaRadius = 600f
+        arenaRadius = 700f
     )
 }
 

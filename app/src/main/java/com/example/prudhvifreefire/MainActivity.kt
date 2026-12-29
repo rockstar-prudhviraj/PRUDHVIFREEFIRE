@@ -288,7 +288,9 @@ fun PrudhviFreeFireApp(controller: GameController) {
                 AppDestination.LAN_LOBBY -> LanLobbyScreen(
                     profile = profile,
                     lanEngine = controller.lanEngine,
-                    onStartLanMatch = controller::startLanMatch,
+                    onStartLanMatch = { controller.startLanMatch(withBotBackfillOnly = false) },
+                    onStartLanMatchWithBackfill = { controller.startLanMatch(withBotBackfillOnly = true) },
+                    onPlaySameDevice2PWithBots = { controller.startMatch(GameMode.MULTIPLAYER_WITH_BOTS) },
                     onPlaySameDevice2P = { controller.startMatch(GameMode.LOCAL_2P_DUEL) },
                     onBack = { controller.navigate(AppDestination.MODES) }
                 )
@@ -313,23 +315,31 @@ fun PrudhviFreeFireApp(controller: GameController) {
                     }
                 )
 
-                AppDestination.LOCAL_2P_MATCH -> LocalTwoPlayerDuelScreen(
-                    profile = profile,
-                    audio = controller.audio,
-                    onMatchFinished = { durationSec, placement, total, kills, knocks, tmFinishes, selfHaz, earlyExit ->
-                        controller.completeMatch(
-                            mode = GameMode.LOCAL_2P_DUEL,
-                            durationSec = durationSec,
-                            placement = placement,
-                            totalParticipants = total,
-                            kills = kills,
-                            knocks = knocks,
-                            teammateFinishesOnMyKnocks = tmFinishes,
-                            selfOrHazards = selfHaz,
-                            earlyExit = earlyExit
-                        )
+                AppDestination.LOCAL_2P_MATCH -> {
+                    val activeLocalMode = if (profile.selectedMode == GameMode.MULTIPLAYER_WITH_BOTS) {
+                        GameMode.MULTIPLAYER_WITH_BOTS
+                    } else {
+                        GameMode.LOCAL_2P_DUEL
                     }
-                )
+                    LocalTwoPlayerDuelScreen(
+                        profile = profile,
+                        audio = controller.audio,
+                        mode = activeLocalMode,
+                        onMatchFinished = { durationSec, placement, total, kills, knocks, tmFinishes, selfHaz, earlyExit ->
+                            controller.completeMatch(
+                                mode = activeLocalMode,
+                                durationSec = durationSec,
+                                placement = placement,
+                                totalParticipants = total,
+                                kills = kills,
+                                knocks = knocks,
+                                teammateFinishesOnMyKnocks = tmFinishes,
+                                selfOrHazards = selfHaz,
+                                earlyExit = earlyExit
+                            )
+                        }
+                    )
+                }
 
                 AppDestination.POST_MATCH -> {
                     val result = state.lastMatchResult

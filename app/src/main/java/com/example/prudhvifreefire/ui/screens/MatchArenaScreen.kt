@@ -63,7 +63,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.prudhvifreefire.data.AntiCrashGuard
 import com.example.prudhvifreefire.data.GameRulesEngine
+import com.example.prudhvifreefire.data.LanTeamMode
 import com.example.prudhvifreefire.data.LocalLanMultiplayerEngine
 import com.example.prudhvifreefire.data.SafeAudioFeedback
 import com.example.prudhvifreefire.model.GameCatalog
@@ -172,6 +174,15 @@ fun MatchArenaScreen(
     val outfit = remember(profile.equippedOutfitId) { GameCatalog.outfitById(profile.equippedOutfitId) }
     val lanStatus by lanEngine.status.collectAsState()
     val lanPeer by lanEngine.peerState.collectAsState()
+    val isLanMode = mode == GameMode.LAN_HOTSPOT_VERSUS
+    val peerIsAlly = lanStatus.roomConfig.teamMode == LanTeamMode.COOP_WITH_BOTS
+    val (effEnemyBots, effAllyBots) = remember(mode, lanStatus.roomConfig, lanStatus.peerConnected) {
+        if (isLanMode) {
+            lanStatus.roomConfig.computeEffectiveBots(lanStatus.peerConnected)
+        } else {
+            mode.enemyBots to mode.allyBots
+        }
+    }
 
     val arenaR = mode.arenaRadius
     val maxPlayerHp = 100f + skill.shieldBonus.toFloat()
@@ -204,24 +215,25 @@ fun MatchArenaScreen(
         base
     }
 
-    val bots = remember(mode) {
+    val bots = remember(mode, effEnemyBots, effAllyBots, lanStatus.roomConfig.matchSeed) {
+        val spawnRng = if (isLanMode) Random(lanStatus.roomConfig.matchSeed) else Random
         val list = mutableListOf<CombatBot>()
-        for (i in 0 until mode.enemyBots) {
-            val angle = (i.toFloat() / mode.enemyBots.coerceAtLeast(1)) * (2f * PI.toFloat())
-            val dist = (arenaR * 0.58f) + Random.nextFloat() * (arenaR * 0.30f)
+        for (i in 0 until effEnemyBots) {
+            val angle = (i.toFloat() / effEnemyBots.coerceAtLeast(1)) * (2f * PI.toFloat())
+            val dist = (arenaR * 0.58f) + spawnRng.nextFloat() * (arenaR * 0.30f)
             list.add(
                 CombatBot(
                     id = "enemy_$i",
                     isAlly = false,
                     x = cos(angle) * dist,
                     y = sin(angle) * dist,
-                    shootCooldown = 1.8f + Random.nextFloat() * 1.4f,
+                    shootCooldown = 1.8f + spawnRng.nextFloat() * 1.4f,
                     moveAngle = angle + PI.toFloat()
                 )
             )
         }
-        for (i in 0 until mode.allyBots) {
-            val angle = (i.toFloat() / mode.allyBots.coerceAtLeast(1)) * (2f * PI.toFloat())
+        for (i in 0 until effAllyBots) {
+            val angle = (i.toFloat() / effAllyBots.coerceAtLeast(1)) * (2f * PI.toFloat())
             list.add(
                 CombatBot(
                     id = "ally_$i",
@@ -323,10 +335,11 @@ fun MatchArenaScreen(
         matchEnded = true
         val aliveEnemies = bots.count { !it.isAlly && it.alive }
         val placement = if (won) 1 else (aliveEnemies + 1).coerceAtLeast(2)
+        val totalParticipants = bots.size + 1 + (if (lanStatus.peerConnected) 1 else 0)
         onMatchFinished(
             elapsedSec.toInt().coerceAtLeast(1),
             placement,
-            mode.enemyBots + mode.allyBots + 1,
+            totalParticipants,
             kills,
             knocks,
             teammateFinishes,
@@ -584,7 +597,9 @@ fun MatchArenaScreen(
                     lanSyncTimer += dt
                     if (lanSyncTimer >= 0.12f) {
                         lanSyncTimer = 0f
-                        lanEngine.sendState(playerX, playerY, playerHp, kills, knocks)
+                        AntiCrashGuard.safeLaunch("MatchArena.lanSend") {
+                            lanEngine.sendState(playerX, playerY, playerHp, kills, knocks)
+                        }
                     }
                 }
 
@@ -665,10 +680,19 @@ fun MatchArenaScreen(
 
                         if (!mode.isTraining && bot.flashBlindTimer <= 0f) {
                             val dPlayer = hypot(playerX - bot.x, playerY - bot.y)
+                            val dPeer = if (lanStatus.peerConnected && lanPeer.hp > 0f && lanPeer.x.isFinite() && lanPeer.y.isFinite()) {
+                                hypot(lanPeer.x - bot.x, lanPeer.y - bot.y)
+                            } else {
+                                Float.MAX_VALUE
+                            }
+                            val targetPeer = dPeer < dPlayer
+                            val tx = if (targetPeer) lanPeer.x else playerX
+                            val ty = if (targetPeer) lanPeer.y else playerY
+                            val dTarget = minOf(dPlayer, dPeer)
                             bot.shootCooldown -= dt
-                            if (bot.shootCooldown <= 0f && dPlayer < 360f) {
+                            if (bot.shootCooldown <= 0f && dTarget < 360f) {
                                 bot.shootCooldown = 1.6f + Random.nextFloat() * 1.0f
-                                val ang = atan2(playerY - bot.y, playerX - bot.x) + (Random.nextFloat() - 0.5f) * 0.24f
+                                val ang = atan2(ty - bot.y, tx - bot.x) + (Random.nextFloat() - 0.5f) * 0.24f
                                 bullets.add(
                                     Bullet(
                                         ownerId = bot.id,
@@ -730,6 +754,22 @@ fun MatchArenaScreen(
                                 hit = true
                                 break
                             }
+                        }
+                        if (!hit && b.ownerId == "player" && lanStatus.peerConnected && !peerIsAlly && lanPeer.hp > 0f &&
+                            lanPeer.x.isFinite() && lanPeer.y.isFinite() && hypot(b.x - lanPeer.x, b.y - lanPeer.y) < 22f
+                        ) {
+                            if (s.showDamageNumbers) {
+                                if (damagePops.size >= 40) damagePops.removeAt(0)
+                                damagePops.add(
+                                    DamagePop(
+                                        x = lanPeer.x,
+                                        y = lanPeer.y - 20f,
+                                        color = Color(0xFFFF4081)
+                                    )
+                                )
+                            }
+                            emitToast("HIT ${lanPeer.callsign}", "Versus rival hit!", 0xFFFF4081)
+                            hit = true
                         }
                     } else {
                         if (hypot(b.x - playerX, b.y - playerY) < 20f * stance.radiusMul) {
@@ -967,9 +1007,16 @@ fun MatchArenaScreen(
             }
 
             // LAN Peer avatar (if connected)
-            if (lanStatus.peerConnected) {
-                drawCircle(Color(0xFF00E5FF), radius = 18f * zoom, center = Offset(sx(lanPeer.x), sy(lanPeer.y)))
-                drawCircle(Color.White, radius = 18f * zoom, center = Offset(sx(lanPeer.x), sy(lanPeer.y)), style = Stroke(2f))
+            if (lanStatus.peerConnected && lanPeer.x.isFinite() && lanPeer.y.isFinite()) {
+                val px = sx(lanPeer.x)
+                val py = sy(lanPeer.y)
+                val peerColor = if (peerIsAlly) Color(0xFF00E5FF) else Color(0xFFFF4081)
+                drawCircle(peerColor, radius = 18f * zoom, center = Offset(px, py))
+                drawCircle(Color.White, radius = 18f * zoom, center = Offset(px, py), style = Stroke(2.2f))
+                val barW = 36f * zoom
+                val peerHpFrac = (lanPeer.hp / 100f).coerceIn(0f, 1f)
+                drawRect(Color(0x88000000), Offset(px - barW / 2f, py - 29f * zoom), Size(barW, 5f * zoom))
+                drawRect(peerColor, Offset(px - barW / 2f, py - 29f * zoom), Size(barW * peerHpFrac, 5f * zoom))
             }
 
             // Bots
@@ -1126,7 +1173,24 @@ fun MatchArenaScreen(
                         fontWeight = FontWeight.Bold
                     )
                     if (lanStatus.peerConnected) {
-                        Text("LAN LIVE", color = palette.synced, fontSize = 10.sp, fontWeight = FontWeight.Black)
+                        val badgeLabel = if (peerIsAlly) {
+                            "LAN CO-OP · P2 HP:${lanPeer.hp.toInt().coerceIn(0, 150)}"
+                        } else {
+                            "LAN VS · P2 HP:${lanPeer.hp.toInt().coerceIn(0, 150)}"
+                        }
+                        Text(
+                            badgeLabel,
+                            color = if (peerIsAlly) palette.synced else Color(0xFFFF4081),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                    } else if (isLanMode) {
+                        Text(
+                            "BOT BACKFILL",
+                            color = palette.primaryBright,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black
+                        )
                     }
                 }
             }

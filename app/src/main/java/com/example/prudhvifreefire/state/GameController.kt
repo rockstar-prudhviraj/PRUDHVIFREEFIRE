@@ -181,9 +181,11 @@ class GameController(
         val s = _uiState.value.profile.settings
         audio.playUiClick(s.sfxEnabled, s.sfxVolume)
         val targetDest = when (mode) {
-            GameMode.LOCAL_2P_DUEL -> AppDestination.LOCAL_2P_MATCH
+            GameMode.LOCAL_2P_DUEL,
+            GameMode.MULTIPLAYER_WITH_BOTS -> AppDestination.LOCAL_2P_MATCH
             GameMode.LAN_HOTSPOT_VERSUS -> {
                 lanEngine.refreshLocalIp()
+                lanEngine.clearMatchStartedFlag()
                 AppDestination.LAN_LOBBY
             }
             else -> AppDestination.IN_MATCH
@@ -200,11 +202,18 @@ class GameController(
         }
     }
 
-    fun startLanMatch() {
+    fun startLanMatch(withBotBackfillOnly: Boolean = false) {
         val s = _uiState.value.profile.settings
         audio.playUiClick(s.sfxEnabled, s.sfxVolume)
+        if (!withBotBackfillOnly) {
+            lanEngine.broadcastStartMatch()
+        }
+        lanEngine.clearMatchStartedFlag()
         _uiState.update { state ->
+            val updatedProfile = state.profile.copy(selectedMode = GameMode.LAN_HOTSPOT_VERSUS)
+            persistenceStore?.saveProfile(updatedProfile)
             state.copy(
+                profile = updatedProfile,
                 destination = AppDestination.IN_MATCH,
                 lastMatchResult = null,
                 bannerMessage = null

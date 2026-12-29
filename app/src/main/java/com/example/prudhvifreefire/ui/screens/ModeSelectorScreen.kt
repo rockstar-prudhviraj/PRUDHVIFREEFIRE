@@ -254,6 +254,7 @@ private fun ModeCard(
                     Text(
                         text = when (mode) {
                             GameMode.LAN_HOTSPOT_VERSUS -> "OPEN ROOM"
+                            GameMode.MULTIPLAYER_WITH_BOTS -> "PLAY 2P+BOTS"
                             GameMode.LOCAL_2P_DUEL -> "PLAY 2P"
                             else -> "PLAY"
                         },
